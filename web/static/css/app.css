@@ -54,7 +54,12 @@
   --text: #EEF1FF; --muted: #98A1C4; --faint: #5F6A94;
   --primary: #5670FF; --primary-soft: #8E9BFF; --accent: #FF6B70; --meta: #8EA0FF; --fab-open: #2B3566;
   --shadow-rgb: 0, 0, 0; --shadow: 0 8px 24px rgba(0, 0, 0, .35); --fab-shadow: 0 8px 16px rgba(86, 112, 255, .4);
-  --hero-bg: linear-gradient(180deg, #2238D6 0%, #2A45F5 100%);
+  /* 밤바다: 위는 짙은 밤하늘, 아래로 갈수록 바다색. 해 대신 달 (.orb) */
+  --hero-bg: linear-gradient(180deg, #0D1338 0%, #16226E 55%, #2238D6 100%);
+  /* 파스텔은 바탕 쪽으로 조금 눌러 어두운 화면에서 덜 떠 보이게 (글자는 그대로 진하게) */
+  --rose: color-mix(in srgb, #FFB8DC 78%, #182045); --sky: color-mix(in srgb, #8FE3EC 78%, #182045); --sand: color-mix(in srgb, #FFD978 78%, #182045); --lav: color-mix(in srgb, #CFCBFF 78%, #182045);
+  --sage: color-mix(in srgb, #C4EBCB 78%, #182045); --peach: color-mix(in srgb, #FFCDBD 78%, #182045); --coral: color-mix(in srgb, #FFA3A3 78%, #182045); --blue: color-mix(in srgb, #A9C4FF 78%, #182045);
+  --mint: color-mix(in srgb, #9DEBD5 78%, #182045); --lime: color-mix(in srgb, #DDF09A 78%, #182045); --mauve: color-mix(in srgb, #E6B8F2 78%, #182045); --stone: color-mix(in srgb, #D9D4CC 78%, #182045);
 }
 [data-theme="journey"][data-mode="dark"] {
   --board: #0D0A14; --board-text: #A2968F;
@@ -63,6 +68,10 @@
   --text: #F6EEE2; --muted: #B0A49C; --faint: #75697A;
   --primary: #7468D6; --primary-soft: #A79BEA; --accent: #EE7C54;
   --shadow-rgb: 0, 0, 0; --shadow: 0 8px 24px rgba(0, 0, 0, .4); --fab-shadow: 0 8px 16px rgba(116, 104, 214, .4);
+  /* 파스텔은 바탕 쪽으로 조금 눌러 어두운 화면에서 덜 떠 보이게 */
+  --rose: color-mix(in srgb, #F5C2B8 78%, #261E33); --sky: color-mix(in srgb, #BBD6EE 78%, #261E33); --sand: color-mix(in srgb, #F6D9A8 78%, #261E33); --lav: color-mix(in srgb, #D5CDF2 78%, #261E33);
+  --sage: color-mix(in srgb, #BFDCC4 78%, #261E33); --peach: color-mix(in srgb, #F8D2B5 78%, #261E33); --coral: color-mix(in srgb, #F0AFA3 78%, #261E33); --blue: color-mix(in srgb, #B3C6EA 78%, #261E33);
+  --mint: color-mix(in srgb, #B6DFD2 78%, #261E33); --lime: color-mix(in srgb, #DCE5A8 78%, #261E33); --mauve: color-mix(in srgb, #DCC0E6 78%, #261E33); --stone: color-mix(in srgb, #DAD3C8 78%, #261E33);
 }
 
 /* 팔레트에 맞는 문구·장면만 보이게 한다 */
@@ -264,7 +273,13 @@ img.av { object-fit: cover; background: var(--tile); display: block; }
 .dday .next::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--highlight); }
 .orb { right: 26px; top: 24px; width: 30px; height: 30px; border-radius: 50%; }
 [data-theme="boat"] .orb { background: var(--highlight); box-shadow: 0 0 0 7px rgba(255, 217, 120, .22); }
-[data-theme="journey"] .orb { box-shadow: inset -9px 3px 0 0 #FFE7A8; transform: rotate(-20deg); }
+[data-theme="journey"] .orb, [data-theme="boat"][data-mode="dark"] .orb { box-shadow: inset -9px 3px 0 0 #FFE7A8; transform: rotate(-20deg); }
+[data-theme="boat"][data-mode="dark"] .orb { background: none; }
+/* 배 다크: 밤바다. 구름은 흐리게, 물결은 한 단계 어둡게 (장면 SVG 의 색을 덮어쓴다) */
+[data-theme="boat"][data-mode="dark"] .t-boat .drift { fill-opacity: .1; }
+[data-theme="boat"][data-mode="dark"] .t-boat .swell { fill: #2F47D6; fill-opacity: .55; }
+[data-theme="boat"][data-mode="dark"] .t-boat path[fill="#1F38D9"] { fill: #18299E; }
+[data-theme="boat"][data-mode="dark"] .t-boat path[fill="#1429A8"] { fill: #0E1A6E; }
 
 .scene { position: absolute !important; left: 0; bottom: 0; width: 342px; height: 150px; z-index: 0 !important; max-width: none; }
 .scene svg.land { position: absolute; inset: 0; width: 100%; height: 100%; }

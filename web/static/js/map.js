@@ -146,8 +146,24 @@
     // 겹쳐 보기를 켰을 때, 가고 싶은 곳과 같은 자리(100m)의 기록 장소는 그 가고 싶은 곳 색으로 (핀 하나로 보이게)
     function wishAt(p) { return kindOf(p) === "record" && state.wishOn ? state.matched[p.id] : null; }
     // 카카오 기본 핀과 같은 모양을 색만 바꿔 그린 이미지 (CSS 변수는 이미지에 못 쓰므로 지금 색 값을 읽는다)
+    // 다크 모드 파스텔은 color-mix(...) 라 변수 글자를 그대로 핀 그림에 못 쓴다.
+    // 요소에 칠해 계산한 색을 캔버스 한 점에 찍어 #rrggbb 로 읽는다 (color(srgb …) 표기도 어디서나 되게)
+    function cssColorHex(value) {
+      var probe = document.createElement("i");
+      probe.style.color = value;
+      document.body.appendChild(probe);
+      var computed = getComputedStyle(probe).color;
+      probe.remove();
+      try {
+        var ctx = document.createElement("canvas").getContext("2d");
+        ctx.fillStyle = computed;
+        ctx.fillRect(0, 0, 1, 1);
+        var d = ctx.getImageData(0, 0, 1, 1).data;
+        return "#" + [d[0], d[1], d[2]].map(function (n) { return ("0" + n.toString(16)).slice(-2); }).join("");
+      } catch (e) { return "#3396ff"; }
+    }
     function pinImageUrl(color) {
-      var hex = getComputedStyle(document.documentElement).getPropertyValue("--" + color).trim() || "#3396ff";
+      var hex = cssColorHex("var(--" + color + ", #3396ff)");
       var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='28' height='38' viewBox='0 0 28 38'>" +
         "<path d='M14 1C6.8 1 1 6.6 1 13.6 1 23 14 37 14 37s13-14 13-23.4C27 6.6 21.2 1 14 1z' fill='" + hex + "' stroke='#fff' stroke-width='2'/>" +
         "<circle cx='14' cy='13.5' r='4.5' fill='#fff'/></svg>";
