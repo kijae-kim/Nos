@@ -2757,7 +2757,7 @@ class TopBottomColorTests(TestCase):
 
     def test_theme_js_follows_theme_and_mode(self):
         js = self.read("static/js/theme.js")
-        for color in ("#E4EDFB", "#F8F0E3", "#0B1026", "#15111F"):
+        for color in ("#E4EDFB", "#F8F0E3", "#0B1026", "#16121A"):  # 각 테마·모드의 --bg-1
             self.assertIn(color, js)
         self.assertIn("MutationObserver", js)
 

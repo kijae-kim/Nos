@@ -62,16 +62,18 @@
   --mint: color-mix(in srgb, #9DEBD5 78%, #182045); --lime: color-mix(in srgb, #DDF09A 78%, #182045); --mauve: color-mix(in srgb, #E6B8F2 78%, #182045); --stone: color-mix(in srgb, #D9D4CC 78%, #182045);
 }
 [data-theme="journey"][data-mode="dark"] {
-  --board: #0D0A14; --board-text: #A2968F;
-  --bg-1: #15111F; --bg-2: #1B1526;
-  --surface: #261E33; --tile: #2F2640; --tile-hover: #3A2F4E; --track: #372D48; --veil: rgba(21, 17, 31, .78);
-  --text: #F6EEE2; --muted: #B0A49C; --faint: #75697A;
+  --board: #0E0B0C; --board-text: #A89A8E;
+  --bg-1: #16121A; --bg-2: #1D1720;
+  --surface: #2A2226; --tile: #33292D; --tile-hover: #3F3337; --track: #3B3034; --veil: rgba(22, 18, 26, .78);
+  --text: #F6EEE2; --muted: #B5A79B; --faint: #7A6C68;
   --primary: #7468D6; --primary-soft: #A79BEA; --accent: #EE7C54;
   --shadow-rgb: 0, 0, 0; --shadow: 0 8px 24px rgba(0, 0, 0, .4); --fab-shadow: 0 8px 16px rgba(116, 104, 214, .4);
+  /* 밤 사막: 보랏빛 대신 모래빛이 살짝 도는 짙은 밤. 홈 카드는 노을을 줄이고 더 깊은 밤 */
+  --hero-bg: linear-gradient(180deg, #100D26 0%, #1B1E4B 45%, #3A2C6A 75%, #7A4148 100%);
   /* 파스텔은 바탕 쪽으로 조금 눌러 어두운 화면에서 덜 떠 보이게 */
-  --rose: color-mix(in srgb, #F5C2B8 78%, #261E33); --sky: color-mix(in srgb, #BBD6EE 78%, #261E33); --sand: color-mix(in srgb, #F6D9A8 78%, #261E33); --lav: color-mix(in srgb, #D5CDF2 78%, #261E33);
-  --sage: color-mix(in srgb, #BFDCC4 78%, #261E33); --peach: color-mix(in srgb, #F8D2B5 78%, #261E33); --coral: color-mix(in srgb, #F0AFA3 78%, #261E33); --blue: color-mix(in srgb, #B3C6EA 78%, #261E33);
-  --mint: color-mix(in srgb, #B6DFD2 78%, #261E33); --lime: color-mix(in srgb, #DCE5A8 78%, #261E33); --mauve: color-mix(in srgb, #DCC0E6 78%, #261E33); --stone: color-mix(in srgb, #DAD3C8 78%, #261E33);
+  --rose: color-mix(in srgb, #F5C2B8 78%, #2A2226); --sky: color-mix(in srgb, #BBD6EE 78%, #2A2226); --sand: color-mix(in srgb, #F6D9A8 78%, #2A2226); --lav: color-mix(in srgb, #D5CDF2 78%, #2A2226);
+  --sage: color-mix(in srgb, #BFDCC4 78%, #2A2226); --peach: color-mix(in srgb, #F8D2B5 78%, #2A2226); --coral: color-mix(in srgb, #F0AFA3 78%, #2A2226); --blue: color-mix(in srgb, #B3C6EA 78%, #2A2226);
+  --mint: color-mix(in srgb, #B6DFD2 78%, #2A2226); --lime: color-mix(in srgb, #DCE5A8 78%, #2A2226); --mauve: color-mix(in srgb, #DCC0E6 78%, #2A2226); --stone: color-mix(in srgb, #DAD3C8 78%, #2A2226);
 }
 
 /* 팔레트에 맞는 문구·장면만 보이게 한다 */
@@ -799,9 +801,13 @@ html.splash-on { background: var(--hero-bg); } /* 위·아래 안전 영역(상�
 .loader-wave { stroke-dasharray: 10 8; animation: loader-flow .9s linear infinite; }
 .loader-bob { transform-origin: 60px 52px; animation: bob 1.4s ease-in-out infinite; }
 @keyframes loader-flow { to { stroke-dashoffset: -18; } }
+/* 여정: 배 대신 두 사람이 모래언덕 위를 걷는다 (총총 걸음) */
+.splash-step { animation: splash-step .45s ease-in-out infinite alternate; }
+.loader-step { animation: splash-step .4s ease-in-out infinite alternate; }
+@keyframes splash-step { to { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
   .splash-wave { stroke-dashoffset: 0; animation: none; }
-  .splash-sail, .splash-bob, .loader-wave, .loader-bob { animation: none; }
+  .splash-sail, .splash-bob, .splash-step, .loader-wave, .loader-bob, .loader-step { animation: none; }
   .splash-word, .splash-line { opacity: .95; animation: none; }
 }
 
@@ -1249,6 +1255,9 @@ html[data-mode="light"] { --bar-bg: color-mix(in srgb, var(--text) 88%, var(--pr
 html[data-mode="dark"] { --bar-bg: color-mix(in srgb, var(--surface), #fff 9%); --bar-fg: var(--muted); --bar-on: var(--primary); --bar-line: rgba(255, 255, 255, .1); }
 .tab { color: var(--bar-fg, var(--faint)); }
 .tab.on { color: var(--bar-on, var(--primary)); }
+/* 여정: 밤하늘에 뜬 별처럼 선택 표시는 노을 금색 */
+html[data-theme="journey"] { --bar-on: var(--highlight); }
+html[data-theme="journey"] .cal-view-btn[aria-pressed="true"] { background: var(--highlight) !important; color: var(--on-pastel); }
 .day-sheet:not([open]) { display: none; } /* 닫힌 판은 그리지 않는다 (다른 dialog 규칙이 display 를 바꿔도) */
 /* 넓은 화면 추억: + 가 없으므로 머리 줄에 남기기 버튼 */
 
