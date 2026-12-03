@@ -1,0 +1,4 @@
+{% comment %}
+머리 줄의 '추가' 버튼. popup: 날짜 팝업 주소, page: 팝업 안에 띄울 등록 화면 주소 (calendar-popup.js).
+둘 다 없으면 그냥 링크. 스크립트가 없어도 href 로 등록 화면에 간다.
+{% endcomment %}<a class="add-btn" href="{{ href }}" aria-label="{{ label }}"{% if popup %} data-add-popup="{{ popup }}"{% elif page %} data-add-page="{{ page }}"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>추가</a>

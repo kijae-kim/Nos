@@ -36,7 +36,7 @@
     <span class="bar-wrap" aria-hidden="true"><i class="bar"></i></span>
 
 
-    {# 홈은 왼쪽 위 NÓS 로 간다 (2026-11-25). 아래 바는 캘린더·추억 | + | 메모·앨범 #}
+    {# 아래 바: 캘린더·추억 | 홈 | 메모·앨범 (2026-12-03 가운데 + 를 홈으로. 추가는 화면마다 머리 줄의 '추가' 버튼) #}
     <a class="tab{% if tab == 'calendar' %} on{% endif %}" style="left:11.7%" href="{% url 'calendar' %}"{% if tab == 'calendar' %} aria-current="page"{% endif %}>
       <svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><span>캘린더</span>
     </a>
@@ -49,10 +49,8 @@
     <a class="tab{% if tab == 'albums' %} on{% endif %}" style="left:88.3%" href="{% url 'albums' %}"{% if tab == 'albums' %} aria-current="page"{% endif %}>
       <svg class="i" aria-hidden="true"><use href="#i-album"/></svg><span>앨범</span>
     </a>
-    {# + : 그 화면의 추가 팝업(fab 블록). data-fab-popup 은 날짜 팝업, data-fab-page 는 등록 화면을 팝업 안에. 스크립트 없으면 href. 팝업이 열리면 × #}
-    {% now "Y-m-d" as today_str %}
-    <a class="fab" id="fab" {% block fab %}href="{% url 'event_create' %}?date={{ today_str }}" aria-label="일정 추가" data-fab-popup="{% url 'day_popup' today_str %}"{% endblock %}>
-      <svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>
+    <a class="fab{% if tab == 'home' %} on{% endif %}" id="fab" href="{% url 'home' %}" aria-label="홈"{% if tab == 'home' %} aria-current="page"{% endif %}>
+      <svg class="i" aria-hidden="true"><use href="#i-home"/></svg>
     </a>
   </nav>
   {% endif %}

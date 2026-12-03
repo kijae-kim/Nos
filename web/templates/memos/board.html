@@ -7,11 +7,12 @@
     <h1 class="page-title">메모</h1>
     <p class="sub">버킷리스트와 여행 계획</p>
   </div>
-  {# 넓은 화면에는 + 가 없으므로 쓰기 링크 #}
-  <a class="btn primary wide-add" href="{% url 'memo_new' %}{% if memo_folder %}?folder={{ memo_folder.pk }}{% endif %}">메모 쓰기</a>
+  {# 메모는 팝업 없이 쓰기 화면으로 #}
+  {% url 'memo_new' as add_href %}
+  {% if memo_folder %}{% with fid=memo_folder.pk|stringformat:"s" %}{% include "_add_button.html" with href=add_href|add:"?folder="|add:fid label="메모 쓰기" %}{% endwith %}
+  {% else %}{% include "_add_button.html" with href=add_href label="메모 쓰기" %}{% endif %}
 </header>
 {% endblock %}
-{% block fab %}aria-label="메모 쓰기" href="{% url 'memo_new' %}{% if memo_folder %}?folder={{ memo_folder.pk }}{% endif %}"{% endblock %}
 {% block content %}
 {# 폴더 칩(누르면 그 폴더만) · 새 폴더 · 고른 폴더 수정, 아래 메모 목록 (최근 고친 순) #}
 <nav class="cats memo-folder-chips" aria-label="메모 폴더">
@@ -32,6 +33,6 @@
     {% endfor %}
   </ul>
 {% else %}
-  <p class="empty">아직 메모가 없어요. + 를 눌러 버킷리스트나 여행 계획을 적어 볼까요?</p>
+  <p class="empty">아직 메모가 없어요. 위쪽 '메모 쓰기'로 버킷리스트나 여행 계획을 적어 볼까요?</p>
 {% endif %}
 {% endblock %}

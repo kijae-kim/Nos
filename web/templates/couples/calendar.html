@@ -2,7 +2,6 @@
 {% load static %}
 {% block head_title %}캘린더 · {{ APP_NAME }}{% endblock %}
 {% block app_class %} wide{% endblock %}
-{% block fab %}aria-label="일정 추가" href="{% url 'event_create' %}?date={{ selected|date:'Y-m-d' }}" data-fab-popup="{% url 'day_popup' selected|date:'Y-m-d' %}"{% endblock %}
 {% block content %}
 {% if last_move %}
   {# 끌어서 옮긴 뒤 한 번만 보이는 안내. 되돌리기는 같은 옮기기를 옛 날짜로 부른다 (calendar-drag.js) #}
@@ -21,6 +20,8 @@
   <header class="row-between cal-head">
     <h1 class="page-title">{{ first|date:"n월" }} <span>{{ first|date:"Y" }}</span></h1>
     <div class="arrows">
+      {% with d=selected|date:'Y-m-d' %}{% url 'event_create' as add_href %}{% url 'day_popup' d as add_popup %}
+      {% include "_add_button.html" with href=add_href|add:"?date="|add:d label="일정 추가" popup=add_popup %}{% endwith %}
       <a class="circle" href="{{ prev_url }}" aria-label="이전 달"><svg class="i"><use href="#i-left"/></svg></a>
       <a class="circle" href="{{ next_url }}" aria-label="다음 달"><svg class="i"><use href="#i-right"/></svg></a>
     </div>
