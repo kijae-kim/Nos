@@ -20,13 +20,21 @@
 </head>
 <body>
   {# 시작 화면: 앱을 처음 열 때 한 번 보인다 (theme.js 가 html 에 splash-on 을 붙인다). 누르면 바로 넘어간다. #}
+  {# 배·여정 장면 중 지금 테마 것만 보인다. 처음 쓰는 사람은 배(기본), 여정을 고른 사람은 여정 (theme.js 가 그리기 전에 정한다) #}
   <div class="splash" id="splash" aria-hidden="true">
     <canvas></canvas>
     <div class="splash-stage">
       <svg viewBox="0 0 200 120" fill="none">
-        <path class="splash-wave second" pathLength="1" d="M-10 106C30 92 60 118 100 106S170 92 210 106" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
-        <g class="splash-sail"><g class="splash-bob"><g transform="translate(70 26) scale(2)"><polygon fill="#FF5A5F" points="0,24 30,24 24,33 6,33"/><polygon fill="#fff" points="15,0 15,21 29,21"/><polygon fill="#FFB8DC" points="12,6 12,21 3,21"/></g></g></g>
-        <path class="splash-wave" pathLength="1" d="M-10 92C30 76 60 106 100 92S170 76 210 92" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>
+        <g class="t-boat">
+          <path class="splash-wave second" pathLength="1" d="M-10 106C30 92 60 118 100 106S170 92 210 106" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+          <g class="splash-sail"><g class="splash-bob"><g transform="translate(70 26) scale(2)"><polygon fill="#FF5A5F" points="0,24 30,24 24,33 6,33"/><polygon fill="#fff" points="15,0 15,21 29,21"/><polygon fill="#FFB8DC" points="12,6 12,21 3,21"/></g></g></g>
+          <path class="splash-wave" pathLength="1" d="M-10 92C30 76 60 106 100 92S170 76 210 92" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <g class="t-journey">
+          <path class="splash-wave second" pathLength="1" d="M-10 106C40 92 80 114 120 104S180 94 210 104" stroke="#FFE7A8" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+          <g class="splash-sail"><g class="splash-step"><g transform="translate(67 31) scale(3)"><path d="M1 6v13" stroke="#F2B544" stroke-width="1.4" stroke-linecap="round"/><rect x="3" y="7.5" width="6" height="12" rx="3" fill="#D9623B"/><circle cx="6" cy="4" r="3" fill="#F6D9A8"/><rect x="12.2" y="8.5" width="5.6" height="11" rx="2.8" fill="#FFFDF9"/><circle cx="15" cy="5.2" r="2.8" fill="#F6D9A8"/></g></g></g>
+          <path class="splash-wave" pathLength="1" d="M-10 94C30 82 70 102 100 92S170 80 210 92" stroke="#FFE7A8" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>
+        </g>
       </svg>
       <p class="splash-word">{{ APP_NAME }}</p>
       <p class="splash-line"><span class="t-boat">둘이 함께 떠나는 항해</span><span class="t-journey">둘이 함께 걷는 여정</span></p>
@@ -36,8 +44,14 @@
   <div class="loader" id="loader" role="status" aria-live="polite">
     <div class="loader-card">
       <svg viewBox="0 0 120 70" fill="none" aria-hidden="true">
-        <g class="loader-bob"><g transform="translate(45 19)"><polygon fill="#FF5A5F" points="0,24 30,24 24,33 6,33"/><polygon fill="#fff" points="15,0 15,21 29,21"/><polygon fill="#FFB8DC" points="12,6 12,21 3,21"/></g></g>
-        <path class="loader-wave" d="M0 56C20 48 40 64 60 56S100 48 120 56" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>
+        <g class="t-boat">
+          <g class="loader-bob"><g transform="translate(45 19)"><polygon fill="#FF5A5F" points="0,24 30,24 24,33 6,33"/><polygon fill="#fff" points="15,0 15,21 29,21"/><polygon fill="#FFB8DC" points="12,6 12,21 3,21"/></g></g>
+          <path class="loader-wave" d="M0 56C20 48 40 64 60 56S100 48 120 56" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <g class="t-journey">
+          <g class="loader-step"><g transform="translate(43 23) scale(1.6)"><path d="M1 6v13" stroke="#F2B544" stroke-width="1.4" stroke-linecap="round"/><rect x="3" y="7.5" width="6" height="12" rx="3" fill="#D9623B"/><circle cx="6" cy="4" r="3" fill="#F6D9A8"/><rect x="12.2" y="8.5" width="5.6" height="11" rx="2.8" fill="#FFFDF9"/><circle cx="15" cy="5.2" r="2.8" fill="#F6D9A8"/></g></g>
+          <path class="loader-wave" d="M0 56C20 51 40 61 60 55S100 50 120 56" stroke="#FFE7A8" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>
+        </g>
       </svg>
       <span>불러오는 중</span>
     </div>

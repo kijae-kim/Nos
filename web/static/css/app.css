@@ -799,9 +799,13 @@ html.splash-on { background: var(--hero-bg); } /* 위·아래 안전 영역(상�
 .loader-wave { stroke-dasharray: 10 8; animation: loader-flow .9s linear infinite; }
 .loader-bob { transform-origin: 60px 52px; animation: bob 1.4s ease-in-out infinite; }
 @keyframes loader-flow { to { stroke-dashoffset: -18; } }
+/* 여정: 배 대신 두 사람이 모래언덕 위를 걷는다 (총총 걸음) */
+.splash-step { animation: splash-step .45s ease-in-out infinite alternate; }
+.loader-step { animation: splash-step .4s ease-in-out infinite alternate; }
+@keyframes splash-step { to { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
   .splash-wave { stroke-dashoffset: 0; animation: none; }
-  .splash-sail, .splash-bob, .loader-wave, .loader-bob { animation: none; }
+  .splash-sail, .splash-bob, .splash-step, .loader-wave, .loader-bob, .loader-step { animation: none; }
   .splash-word, .splash-line { opacity: .95; animation: none; }
 }
 

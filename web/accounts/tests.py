@@ -592,3 +592,16 @@ class NewsIdLengthTests(TestCase):
         for item in NEWS:
             self.assertLessEqual(len(item["id"]), limit, item["id"])
         self.assertEqual(len({item["id"] for item in NEWS}), len(NEWS))  # 겹치지 않게
+
+
+class SplashThemeTests(TestCase):
+    """시작·로딩 화면: 배·여정 장면이 모두 들어 있고 테마에 맞는 것만 보인다 (기본은 배)."""
+
+    def test_login_page_has_boat_and_journey_scenes(self):
+        html = self.client.get("/accounts/login/").content.decode()
+        self.assertIn('data-theme="boat"', html)  # 처음 쓰는 사람은 배
+        for cls in ("splash-bob", "splash-step", "loader-bob", "loader-step"):
+            self.assertIn(cls, html)
+        splash = html[html.index('id="splash"'):html.index('id="loader"')]
+        self.assertIn('<g class="t-boat">', splash)
+        self.assertIn('<g class="t-journey">', splash)
