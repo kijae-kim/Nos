@@ -30,17 +30,12 @@
     <div class="arrows">
       {% with d=selected|date:'Y-m-d' %}{% url 'event_create' as add_href %}{% url 'day_popup' d as add_popup %}
       {% include "_add_button.html" with href=add_href|add:"?date="|add:d label="일정 추가" popup=add_popup %}{% endwith %}
+      <button type="button" class="circle cal-view-btn" data-cal-view-toggle aria-pressed="false" aria-label="사진으로 보기" title="사진으로 보기"><svg class="i" aria-hidden="true"><use href="#i-album"/></svg></button>
       <a class="circle" href="{{ prev_url }}" aria-label="이전 달"><svg class="i"><use href="#i-left"/></svg></a>
       <a class="circle" href="{{ next_url }}" aria-label="다음 달"><svg class="i"><use href="#i-right"/></svg></a>
     </div>
   </header>
 
-  <div class="cal-view-row">
-    <div class="cal-view" role="group" aria-label="캘린더 보기">
-      <button type="button" data-cal-view="event" aria-pressed="true">일정</button>
-      <button type="button" data-cal-view="photo" aria-pressed="false">사진</button>
-    </div>
-  </div>
   <section class="month card">
     <div class="week-names"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
     <div class="days">
@@ -113,10 +108,7 @@
         <h2>{{ first|date:"Y년 n월" }}</h2>
       </div>
       <div class="cal-controls">
-        <div class="cal-view" role="group" aria-label="캘린더 보기">
-      <button type="button" data-cal-view="event" aria-pressed="true">일정</button>
-      <button type="button" data-cal-view="photo" aria-pressed="false">사진</button>
-    </div>
+        <button type="button" class="circle cal-view-btn" data-cal-view-toggle aria-pressed="false" aria-label="사진으로 보기" title="사진으로 보기"><svg class="i" aria-hidden="true"><use href="#i-album"/></svg></button>
         <a class="circle" href="{{ prev_url }}" aria-label="이전 달"><svg class="i"><use href="#i-left"/></svg></a>
         <a class="circle" href="{{ next_url }}" aria-label="다음 달"><svg class="i"><use href="#i-right"/></svg></a>
       </div>
@@ -139,18 +131,39 @@
 <script src="{% static 'js/calendar-drag.js' %}" defer></script>
 <script src="{% static 'js/calendar-labels.js' %}" defer></script>
 <script>
+  // 사진 버튼: 누를 때마다 일정 보기 ↔ 사진 보기. 사진 보기일 때 버튼이 채워지고, 바꿀 때 짧은 안내
   (function () {
     var root = document.documentElement;
-    var buttons = document.querySelectorAll("[data-cal-view]");
+    var buttons = document.querySelectorAll("[data-cal-view-toggle]");
+    var note = null, noteTimer = null;
+    var say = function (text) {
+      if (!note) {
+        note = document.createElement("p");
+        note.className = "cal-view-note";
+        note.setAttribute("role", "status");
+        document.body.appendChild(note);
+      }
+      note.textContent = text;
+      note.classList.add("on");
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(function () { note.classList.remove("on"); }, 1400);
+    };
     var apply = function (v) {
       root.dataset.calView = v;
-      buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.calView === v)); });
+      var photo = v === "photo";
+      buttons.forEach(function (b) {
+        b.setAttribute("aria-pressed", String(photo));
+        b.setAttribute("aria-label", photo ? "일정으로 보기" : "사진으로 보기");
+        b.title = b.getAttribute("aria-label");
+      });
     };
-    apply(root.dataset.calView || "event");
+    apply(root.dataset.calView === "photo" ? "photo" : "event");
     buttons.forEach(function (b) {
       b.addEventListener("click", function () {
-        apply(b.dataset.calView);
-        try { localStorage.setItem("nos.calView", b.dataset.calView); } catch (e) {}
+        var v = root.dataset.calView === "photo" ? "event" : "photo";
+        apply(v);
+        say(v === "photo" ? "사진으로 보기" : "일정으로 보기");
+        try { localStorage.setItem("nos.calView", v); } catch (e) {}
       });
     });
   })();

@@ -3653,6 +3653,6 @@ class DayPhotoTests(TestCase):
 
     def test_calendar_has_event_photo_switch_on_both_layouts(self):
         html = self.client.get(reverse("calendar")).content.decode()
-        self.assertEqual(html.count('data-cal-view="event"'), 2)  # 폰·넓은 화면
-        self.assertEqual(html.count('data-cal-view="photo"'), 2)
+        self.assertEqual(html.count("data-cal-view-toggle aria-pressed"), 2)  # 폰·넓은 화면, 화살표 옆 동그라미
+        self.assertNotIn("cal-view-row", html)  # 따로 한 줄을 차지하지 않는다 (달력 칸이 작아졌었다)
         self.assertIn('localStorage.getItem("nos.calView")', html)  # 그리기 전에 고른 보기 적용
