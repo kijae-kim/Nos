@@ -1382,9 +1382,11 @@ html[data-cal-view="photo"] .day.has-photo, html[data-cal-view="photo"] .cell.ha
 html[data-cal-view="photo"] .has-photo > b { color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / .45); }
 html[data-cal-view="photo"] .has-photo.out { opacity: .55; }
 html[data-cal-view="photo"] :is(.days, .big-days) :is(.piece, .more) { visibility: hidden; }
-.cal-view-row { display: flex; justify-content: flex-end; margin: -6px 0 -4px; }
-.cal-view { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); }
-.cal-view button { border: 0; background: none; padding: 5px 12px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
-.cal-view button[aria-pressed="true"] { background: var(--primary); color: #fff; }
-.cal-controls { display: flex; align-items: center; gap: 8px; }
-.cal-controls .cal-view { margin-right: 4px; }
+/* 사진 보기 버튼: 화살표와 같은 동그라미, 사진 보기일 때 채워진다 */
+button.cal-view-btn { border: 0; padding: 0; cursor: pointer; color: var(--text); }
+.cal-view-btn svg.i { width: 18px; height: 18px; }
+.cal-view-btn[aria-pressed="true"] { background: var(--primary) !important; color: #fff; }
+.cal-view-note { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top)); z-index: 30; margin: 0; padding: 8px 14px; border-radius: 999px;
+  background: var(--text); color: var(--surface); font-size: 13px; font-weight: 600; box-shadow: var(--shadow);
+  transform: translate(-50%, -8px); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+.cal-view-note.on { opacity: 1; transform: translate(-50%, 0); }
