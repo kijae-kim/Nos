@@ -8,6 +8,14 @@
   <p class="notice move-note" role="status">{{ last_move.text }}{% if last_move.undo_date %} <button type="button" class="link-btn" data-undo-event="{{ last_move.event }}" data-undo-date="{{ last_move.undo_date }}">되돌리기</button>{% endif %}</p>
 {% endif %}
 {% include "_brand_head.html" %}{# 넓은 화면에서는 숨는다 #}
+{# 일정·사진 보기: 마지막에 고른 것을 그리기 전에 적용한다 (깜빡임 없게). 사진 보기는 칸 전체가 그날 사진, 일정 막대는 숨김 #}
+<script>
+  (function () {
+    var v = null;
+    try { v = localStorage.getItem("nos.calView"); } catch (e) {}
+    document.documentElement.dataset.calView = v === "photo" ? "photo" : "event";
+  })();
+</script>
 {# 글로 일정: 날짜를 알아들으면 그 날 팝업을 채워 연다 (calendar-popup.js). 스크립트가 없으면 일정 추가 화면으로 #}
 <form class="quick-add card" method="get" action="{% url 'event_create' %}" data-quick-url="{% url 'calendar_quick' %}">
   <svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>
@@ -27,6 +35,12 @@
     </div>
   </header>
 
+  <div class="cal-view-row">
+    <div class="cal-view" role="group" aria-label="캘린더 보기">
+      <button type="button" data-cal-view="event" aria-pressed="true">일정</button>
+      <button type="button" data-cal-view="photo" aria-pressed="false">사진</button>
+    </div>
+  </div>
   <section class="month card">
     <div class="week-names"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
     <div class="days">
@@ -99,6 +113,10 @@
         <h2>{{ first|date:"Y년 n월" }}</h2>
       </div>
       <div class="cal-controls">
+        <div class="cal-view" role="group" aria-label="캘린더 보기">
+      <button type="button" data-cal-view="event" aria-pressed="true">일정</button>
+      <button type="button" data-cal-view="photo" aria-pressed="false">사진</button>
+    </div>
         <a class="circle" href="{{ prev_url }}" aria-label="이전 달"><svg class="i"><use href="#i-left"/></svg></a>
         <a class="circle" href="{{ next_url }}" aria-label="다음 달"><svg class="i"><use href="#i-right"/></svg></a>
       </div>
@@ -120,4 +138,21 @@
 {% block extra_body %}
 <script src="{% static 'js/calendar-drag.js' %}" defer></script>
 <script src="{% static 'js/calendar-labels.js' %}" defer></script>
+<script>
+  (function () {
+    var root = document.documentElement;
+    var buttons = document.querySelectorAll("[data-cal-view]");
+    var apply = function (v) {
+      root.dataset.calView = v;
+      buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.calView === v)); });
+    };
+    apply(root.dataset.calView || "event");
+    buttons.forEach(function (b) {
+      b.addEventListener("click", function () {
+        apply(b.dataset.calView);
+        try { localStorage.setItem("nos.calView", b.dataset.calView); } catch (e) {}
+      });
+    });
+  })();
+</script>
 {% endblock %}
