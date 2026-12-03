@@ -275,8 +275,10 @@ img.av { object-fit: cover; background: var(--tile); display: block; }
 .dday .next::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--highlight); }
 .orb { right: 26px; top: 24px; width: 30px; height: 30px; border-radius: 50%; }
 [data-theme="boat"] .orb { background: var(--highlight); box-shadow: 0 0 0 7px rgba(255, 217, 120, .22); }
-[data-theme="journey"] .orb, [data-theme="boat"][data-mode="dark"] .orb { box-shadow: inset -9px 3px 0 0 #FFE7A8; transform: rotate(-20deg); }
-[data-theme="boat"][data-mode="dark"] .orb { background: none; }
+/* 달: 여정과 배 다크는 해 대신 오늘 밤 달 모양 (_moon.html, config/moon.py) */
+.orb .moon { display: none; width: 100%; height: 100%; overflow: visible; }
+[data-theme="journey"] .orb, [data-theme="boat"][data-mode="dark"] .orb { background: none; box-shadow: none; }
+[data-theme="journey"] .orb .moon, [data-theme="boat"][data-mode="dark"] .orb .moon { display: block; filter: drop-shadow(0 0 6px rgba(255, 231, 168, .35)); }
 /* 배 다크: 밤바다. 구름은 흐리게, 물결은 한 단계 어둡게 (장면 SVG 의 색을 덮어쓴다) */
 [data-theme="boat"][data-mode="dark"] .t-boat .drift { fill-opacity: .1; }
 [data-theme="boat"][data-mode="dark"] .t-boat .swell { fill: #2F47D6; fill-opacity: .55; }

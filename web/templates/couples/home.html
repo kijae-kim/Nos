@@ -2,7 +2,7 @@
 {% load people %}
 {% block content %}
 <header class="row-between home-head">
-  <a class="home-brand" href="{% url 'home' %}" aria-label="{{ APP_NAME }} 홈"><svg class="logo-boat" aria-hidden="true"><use href="#boat"/></svg>{{ APP_NAME }}</a>
+  <a class="home-brand" href="{% url 'home' %}" aria-label="{{ APP_NAME }} 홈">{% include "_logo.html" %}{{ APP_NAME }}</a>
   <a class="us-pill" href="{% url 'us' %}" aria-label="우리 화면 열기: 프로필, 기념일, 테마, 설정">{% avatar user %}{% if partner %}{% avatar partner %}{% endif %}우리<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a>
 </header>
 
@@ -15,7 +15,7 @@
 
 <div class="stack">
   <article class="dday sailing">
-    <i class="orb"></i>
+    <i class="orb">{% include "_moon.html" %}</i>
     <span class="label"><span class="t-boat">함께한 지</span><span class="t-journey">함께 걸어온 길</span></span>
     {% if days %}
       <p class="count"><b data-count="{{ days }}">{{ days }}</b><em><span class="t-boat">일</span><span class="t-journey">번째 날</span></em></p>
