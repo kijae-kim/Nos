@@ -1373,3 +1373,8 @@ form > button.add-link { background: none; border: 0; padding: 0; cursor: pointe
 .add-btn:active { transform: scale(.96); }
 .head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .arrows .add-btn { margin-right: 2px; }
+
+/* 캘린더 칸 배경: 그날 대표 사진. 위에 어두운 막을 씌워 날짜·일정이 보이게 */
+.day.has-photo, .cell.has-photo { background: linear-gradient(rgb(0 0 0 / .38), rgb(0 0 0 / .38)), var(--photo) center / cover no-repeat; }
+.day.has-photo > b, .cell.has-photo > b { color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / .4); }
+.day.has-photo.out, .cell.has-photo.out { opacity: .55; }

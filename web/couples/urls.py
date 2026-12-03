@@ -59,4 +59,5 @@ urlpatterns = [
     path("albums/photos/<int:pk>/edit/", views.photo_update, name="photo_update"),
     path("albums/photos/<int:pk>/delete/", views.photo_delete, name="photo_delete"),
     path("albums/photos/<int:pk>/cover/", views.photo_set_cover, name="photo_set_cover"),
+    path("albums/photos/<int:pk>/day-cover/", views.photo_set_day_cover, name="photo_set_day_cover"),
 ]

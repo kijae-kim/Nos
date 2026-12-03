@@ -3588,3 +3588,65 @@ class FeedAuthorColorTests(TestCase):
         html = self.client.get(reverse("tastes")).content.decode()
         cards = dict(re.findall(r'style="--cat: var\(--(\w+)\)".*?<h3>(.*?)</h3>', html, re.S))
         self.assertEqual(cards, {"mint": "내 노래", "coral": "상대 노래"})
+
+
+class DayPhotoTests(TestCase):
+    """캘린더 칸 배경: 그날 찍은 사진 하나 (자동, 사진 화면에서 직접 고를 수도)."""
+
+    setUp = UploadStorageTests.setUp
+    tearDown = UploadStorageTests.tearDown
+    png = UploadStorageTests.png
+
+    def photo(self, day, couple=None):
+        return Photo.objects.create(couple=couple or self.couple, uploaded_by=self.user, image=self.png(), taken_on=day)
+
+    def cells(self):
+        return {c["date"]: c for week in self.client.get(reverse("calendar")).context["weeks"] for c in week}
+
+    def test_day_with_photo_gets_first_photo_automatically(self):
+        today = timezone.localdate()
+        first = self.photo(today)
+        self.photo(today)
+        cells = self.cells()
+        self.assertEqual(cells[today]["photo"], first.thumb_url)
+        other = today.replace(day=1) if today.day != 1 else today + timedelta(days=1)
+        self.assertIsNone(cells[other]["photo"])
+
+    def test_photo_without_taken_on_uses_upload_day(self):
+        p = Photo.objects.create(couple=self.couple, uploaded_by=self.user, image=self.png())
+        self.assertEqual(self.cells()[timezone.localdate()]["photo"], p.thumb_url)
+
+    def test_chosen_cover_wins_and_other_couple_ignored(self):
+        today = timezone.localdate()
+        self.photo(today)
+        chosen = self.photo(today)
+        other = Couple.objects.create()
+        self.photo(today, couple=other)
+        back = reverse("photo_detail", args=[chosen.pk]) + "?from=all"
+        res = self.client.post(reverse("photo_set_day_cover", args=[chosen.pk]), {"next": back})
+        self.assertRedirects(res, back, fetch_redirect_response=False)
+        self.assertEqual(self.cells()[today]["photo"], chosen.thumb_url)
+        html = self.client.get(reverse("photo_detail", args=[chosen.pk])).content.decode()
+        self.assertIn("캘린더 대표 사진이에요", html)
+
+    def test_cover_moves_back_to_auto_when_photo_date_changes(self):
+        today = timezone.localdate()
+        auto = self.photo(today)
+        chosen = self.photo(today)
+        self.client.post(reverse("photo_set_day_cover", args=[chosen.pk]))
+        Photo.objects.filter(pk=chosen.pk).update(taken_on=today - timedelta(days=400))
+        self.assertEqual(self.cells()[today]["photo"], auto.thumb_url)
+
+    def test_cannot_pick_other_couples_photo_or_unsafe_next(self):
+        other = Couple.objects.create()
+        theirs = self.photo(timezone.localdate(), couple=other)
+        self.assertEqual(self.client.post(reverse("photo_set_day_cover", args=[theirs.pk])).status_code, 404)
+        mine = self.photo(timezone.localdate())
+        res = self.client.post(reverse("photo_set_day_cover", args=[mine.pk]), {"next": "https://evil.example/"})
+        self.assertRedirects(res, reverse("photo_detail", args=[mine.pk]), fetch_redirect_response=False)
+
+    def test_calendar_cell_shows_photo_background(self):
+        self.photo(timezone.localdate())
+        html = self.client.get(reverse("calendar")).content.decode()
+        self.assertIn("has-photo", html)
+        self.assertIn("--photo: url(", html)

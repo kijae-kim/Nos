@@ -44,6 +44,16 @@
     </form>
   {% endif %}
 {% endif %}
+{# 캘린더 칸 배경: 이 사진을 찍은 날의 대표 사진으로 #}
+{% if is_day_cover %}
+  <p class="cover-note muted"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>{{ photo.shot_date|date:"n월 j일" }} 캘린더 대표 사진이에요</p>
+{% else %}
+  <form method="post" action="{% url 'photo_set_day_cover' photo.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" class="add-link"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg>{{ photo.shot_date|date:"n월 j일" }} 캘린더 대표 사진으로</button>
+  </form>
+{% endif %}
 <div class="action-row">
   <a class="btn" href="{% url 'photo_update' photo.pk %}">수정</a>
   <form method="post" action="{% url 'photo_delete' photo.pk %}" data-confirm="이 사진을 삭제할까요? 되돌릴 수 없어요.">

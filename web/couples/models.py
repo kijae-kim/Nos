@@ -348,7 +348,25 @@ class Photo(models.Model):
 
     @property
     def shot_date(self):
-        return self.taken_on or self.created_at.date()
+        # 찍은 날이 없으면 올린 날 (한국 시간 기준: 자정 넘어 올린 사진이 전날로 가지 않게)
+        return self.taken_on or timezone.localdate(self.created_at)
+
+
+class DayCover(models.Model):
+    """캘린더 칸 배경으로 직접 고른 그날의 대표 사진. 없으면 그날 사진 중 가장 먼저 올린 것.
+
+    사진의 찍은 날이 바뀌어 이 날짜와 맞지 않으면 쓰지 않는다 (couples.views._day_photos).
+    """
+
+    couple = models.ForeignKey(Couple, on_delete=models.CASCADE, related_name="day_covers")
+    date = models.DateField()
+    photo = models.ForeignKey(Photo, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["couple", "date"], name="unique_day_cover")]
+
+    def __str__(self):
+        return f"{self.date} 대표 사진"
 
 
 class RegionMark(models.Model):
