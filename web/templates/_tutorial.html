@@ -4,7 +4,7 @@
     {% csrf_token %}
     <div class="tutorial-track" data-tutorial-track>
       <section class="tutorial-slide">
-        <span class="tutorial-art" style="background:var(--sky)"><svg class="logo-boat" aria-hidden="true"><use href="#boat"/></svg></span>
+        <span class="tutorial-art" style="background:var(--sky)">{% include "_logo.html" %}</span>
         <h2>{{ APP_NAME }}에 오신 걸 환영해요</h2>
         <p>둘만 쓰는 공간이에요. 일정, 추억, 메모, 사진을 함께 보고 함께 고쳐요.</p>
       </section>

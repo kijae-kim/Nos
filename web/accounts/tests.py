@@ -605,3 +605,36 @@ class SplashThemeTests(TestCase):
         splash = html[html.index('id="splash"'):html.index('id="loader"')]
         self.assertIn('<g class="t-boat">', splash)
         self.assertIn('<g class="t-journey">', splash)
+
+
+class MoonTests(TestCase):
+    """홈 카드의 달: 실제 달의 위상을 따른다 (config/moon.py)."""
+
+    def at(self, text):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        return datetime.fromisoformat(text).replace(tzinfo=ZoneInfo("Asia/Seoul"))
+
+    def test_known_full_and_new_moons(self):
+        from config.moon import phase, tonight
+
+        self.assertAlmostEqual(phase(self.at("2026-11-24 23:00")), 0.5, delta=0.03)  # 보름
+        self.assertAlmostEqual(phase(self.at("2026-12-24 10:00")), 0.5, delta=0.03)  # 보름
+        p = phase(self.at("2026-12-09 15:00"))  # 삭
+        self.assertTrue(p < 0.03 or p > 0.97, p)
+        self.assertEqual(tonight(self.at("2026-11-24 23:00"))["name"], "보름달")
+
+    def test_waxing_is_lit_on_the_right_waning_on_the_left(self):
+        from config.moon import lit_path
+
+        self.assertTrue(lit_path(0.1).startswith("M15 0A15 15 0 0 1 15 30"))  # 초승: 오른쪽 반원부터
+        self.assertTrue(lit_path(0.9).startswith("M15 0A15 15 0 0 0 15 30"))  # 그믐: 왼쪽 반원부터
+        self.assertTrue(lit_path(0.1).endswith("0 0 0 15 0Z"))  # 초승달은 경계가 오른쪽으로 볼록
+        self.assertTrue(lit_path(0.4).endswith("0 0 1 15 0Z"))  # 차오르는 달은 경계가 왼쪽으로
+
+    def test_home_and_login_draw_moon_and_journey_logo(self):
+        html = self.client.get("/accounts/login/").content.decode()
+        self.assertIn('class="moon"', html)
+        self.assertIn('href="#pyramid"', html)
+        self.assertIn('id="walkers"', html)

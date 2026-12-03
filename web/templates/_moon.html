@@ -1,0 +1,2 @@
+{# 오늘 밤 달 (config/moon.py, 서울 날짜). 여정·배 다크에서만 보이고 배 라이트는 해(.orb 배경) #}
+<svg class="moon" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14.5" fill="#FFE7A8" fill-opacity=".13"/>{% if moon.path %}<path d="{{ moon.path }}" fill="#FFE7A8"/>{% endif %}</svg>
