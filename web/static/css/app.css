@@ -1213,8 +1213,6 @@ html.splash-on { background: var(--hero-bg); } /* 위·아래 안전 영역(상�
   }
   .day-sheet.page { height: calc(100dvh - 124px - env(safe-area-inset-bottom) - env(safe-area-inset-top)); overflow: hidden; }
   .sheet-open .dim { opacity: 1; pointer-events: auto; z-index: 3; }
-  .sheet-open .fab { background: var(--fab-open); color: #fff; }
-  .sheet-open .fab svg.i { transform: rotate(45deg); }
 }
 .day-sheet.page .day-sheet-body { padding: 0; height: 100%; }
 .sheet-frame { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
@@ -1238,8 +1236,7 @@ html[data-mode="dark"] { --bar-bg: color-mix(in srgb, var(--surface), #fff 9%); 
 .tab.on { color: var(--bar-on, var(--primary)); }
 .day-sheet:not([open]) { display: none; } /* 닫힌 판은 그리지 않는다 (다른 dialog 규칙이 display 를 바꿔도) */
 /* 넓은 화면 추억: + 가 없으므로 머리 줄에 남기기 버튼 */
-.wide-add { display: none; }
-@media (min-width: 900px) { .wide-add { display: inline-flex; width: auto; padding: 10px 18px; margin: 0; } }
+
 /* 프로필 내 색: 상대가 쓰는 색은 흐리게 + 빗금 */
 .choice.swatch-choice.taken .swatch { background: linear-gradient(135deg, transparent 45%, var(--text) 45% 55%, transparent 55%), var(--c); }
 
@@ -1368,3 +1365,11 @@ form > button.add-link { background: none; border: 0; padding: 0; cursor: pointe
 .crop-actions .btn { margin-top: 0; }
 .photo-body { transition: opacity .15s ease; }
 .photo-nav[hidden] { display: none; }
+
+/* 머리 줄의 '추가' 버튼 (아래 바 가운데가 홈이 된 뒤 화면마다 추가하는 곳) */
+.add-btn { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 8px 14px 8px 11px; border-radius: 999px;
+  background: var(--primary); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; box-shadow: var(--shadow); }
+.add-btn svg.i { width: 16px; height: 16px; stroke-width: 2.4; }
+.add-btn:active { transform: scale(.96); }
+.head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.arrows .add-btn { margin-right: 2px; }

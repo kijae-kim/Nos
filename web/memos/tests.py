@@ -488,9 +488,9 @@ class MemoTabTests(TestCase):
         self.assertIn("부산 여행", html)
         self.assertNotIn("오로라 보기", html)
         self.assertIn(reverse("memo_folder_update", args=[trip.pk]), html)
-        fab = re.search(r'<a class="fab"[^>]*>', html).group(0)
-        self.assertIn(f'href="{reverse("memo_new")}?folder={trip.pk}"', fab)
-        self.assertNotIn("data-fab-page", fab)
+        add = re.search(r'<a class="add-btn"[^>]*>', html).group(0)
+        self.assertIn(f'href="{reverse("memo_new")}?folder={trip.pk}"', add)
+        self.assertNotIn("data-add-page", add)  # 메모는 팝업 없이 쓰기 화면으로
 
     def test_memories_has_no_memo_chip_and_old_addresses_redirect(self):
         trip, _ = self.folders()

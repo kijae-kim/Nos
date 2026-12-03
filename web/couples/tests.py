@@ -1,4 +1,5 @@
 import os
+import re
 import tempfile
 from datetime import timedelta
 from unittest.mock import patch
@@ -267,8 +268,7 @@ class HomeDataTests(TestCase):
         self.assertContains(response, "사진 1장")
 
     def test_home_empty_state_links_to_create_pages(self):
-        # 홈의 + 는 일정 추가, 추억·앨범의 + 는 그 화면의 추가 (사이드바 없앰)
-        self.assertContains(self.client.get(reverse("home")), reverse("event_create"))
+        # 추억·앨범은 머리 줄 '추가' 가 그 화면의 등록 화면으로 (홈은 아래 바 가운데 자체)
         self.assertContains(self.client.get(reverse("tastes")), reverse("taste_create"))
         self.assertContains(self.client.get(reverse("albums")), reverse("photo_create"))
 
@@ -1383,7 +1383,7 @@ class MemoriesScreenTests(TestCase):
         self.assertNotIn("대림창고", html)
         for chip in ["전체", *Taste.MOMENT_TAGS]:
             self.assertIn(f">{chip}<", html)
-        self.assertIn("순간 남기기", html)
+        self.assertIn('aria-label="순간 추가"', html)
 
     def test_record_tab_lists_places(self):
         self.make("음악", "밤편지")
@@ -2965,42 +2965,55 @@ class DailyFixScreenTests(TestCase):
 
 
 class FabTests(TestCase):
-    """+ 버튼: 화면마다 그 화면의 추가, 홈은 메뉴."""
+    """아래 바 가운데는 홈 (2026-12-03). 추가는 화면마다 머리 줄의 '추가' 버튼."""
 
     setUp = ScreenTests.setUp
 
     def fab(self, url):
-        import re
-
         html = self.client.get(url).content.decode()
-        m = re.search(r'<a class="fab"[^>]*>', html)
+        m = re.search(r'<a class="fab[^"]*"[^>]*>', html)
         self.assertIsNotNone(m)
         return m.group(0)
 
-    def test_home_adds_event(self):
-        tag = self.fab(reverse("home"))
-        self.assertIn(f'href="{reverse("event_create")}?date=', tag)
+    def add(self, url):
+        """머리 줄의 '추가' 버튼 (한 화면에 하나)."""
+        html = self.client.get(url).content.decode()
+        tags = re.findall(r'<a class="add-btn"[^>]*>', html)
+        self.assertEqual(len(tags), 1, url)
+        return tags[0]
 
-    def test_calendar_adds_event_today_or_first_of_month(self):
+    def test_fab_is_home_everywhere(self):
+        for url in [reverse("home"), reverse("calendar"), reverse("tastes"), reverse("albums"), reverse("memos")]:
+            tag = self.fab(url)
+            self.assertIn(f'href="{reverse("home")}"', tag)
+            self.assertIn('aria-label="홈"', tag)
+            self.assertNotIn("data-fab", tag)
+        self.assertIn('class="fab on"', self.fab(reverse("home")))
+        self.assertNotIn(" on", self.fab(reverse("calendar")).split('class="')[1].split('"')[0])
+
+    def test_calendar_add_opens_day_popup(self):
         today = timezone.localdate()
-        tag = self.fab(reverse("calendar"))
-        self.assertIn('aria-label="일정 추가"', tag)
+        tag = self.add(reverse("calendar"))
         self.assertIn(f'href="{reverse("event_create")}?date={today.isoformat()}"', tag)
-        self.assertIn(f'data-fab-popup="{reverse("day_popup", args=[today.isoformat()])}"', tag)
+        self.assertIn(f'data-add-popup="{reverse("day_popup", args=[today.isoformat()])}"', tag)
         nxt = (today.replace(day=1) + timedelta(days=40)).replace(day=1)
-        tag = self.fab(reverse("calendar") + f"?month={nxt:%Y-%m}")
-        self.assertIn(f"?date={nxt.isoformat()}", tag)
+        self.assertIn(f"?date={nxt.isoformat()}", self.add(reverse("calendar") + f"?month={nxt:%Y-%m}"))
 
-    def test_memories_tabs_and_album(self):
-        tag = self.fab(reverse("tastes"))
-        self.assertIn('aria-label="순간 남기기"', tag)
-        self.assertIn(f'href="{reverse("taste_create")}"', tag)
-        tag = self.fab(reverse("tastes") + "?tab=record")
-        self.assertIn('aria-label="기록 남기기"', tag)
-        self.assertIn(f'href="{reverse("taste_create")}?kind=place"', tag)
-        tag = self.fab(reverse("albums"))
-        self.assertIn('aria-label="사진 올리기"', tag)
-        self.assertIn(f'href="{reverse("photo_create")}"', tag)
+    def test_memories_both_tabs_and_album_open_page_popup(self):
+        tag = self.add(reverse("tastes"))
+        self.assertIn(f'data-add-page="{reverse("taste_create")}"', tag)
+        self.assertIn('aria-label="순간 추가"', tag)
+        tag = self.add(reverse("tastes") + "?tab=record")
+        self.assertIn(f'data-add-page="{reverse("taste_create")}?kind=place"', tag)
+        self.assertIn('aria-label="기록 추가"', tag)
+        tag = self.add(reverse("albums"))
+        self.assertIn(f'data-add-page="{reverse("photo_create")}"', tag)
+
+    def test_memo_add_is_plain_link_and_home_has_none(self):
+        tag = self.add(reverse("memos"))
+        self.assertIn(f'href="{reverse("memo_new")}"', tag)
+        self.assertNotIn("data-add", tag)
+        self.assertNotIn('class="add-btn"', self.client.get(reverse("home")).content.decode())
 
 
 class ColorPaletteTests(TestCase):
@@ -3243,21 +3256,6 @@ class AddSheetTests(TestCase):
     """+ 는 어디서나 그 화면의 추가 팝업, 등록 화면은 ?sheet=1 로 팝업 안에."""
 
     setUp = ScreenTests.setUp
-    fab = FabTests.fab
-
-    def test_home_plus_opens_today_popup(self):
-        today = timezone.localdate().isoformat()
-        tag = self.fab(reverse("home"))
-        self.assertIn('aria-label="일정 추가"', tag)
-        self.assertIn(f'data-fab-popup="{reverse("day_popup", args=[today])}"', tag)
-
-    def test_memories_and_album_open_page_in_sheet(self):
-        tag = self.fab(reverse("tastes"))
-        self.assertIn(f'data-fab-page="{reverse("taste_create")}"', tag)
-        tag = self.fab(reverse("tastes") + "?tab=record")
-        self.assertIn(f'data-fab-page="{reverse("taste_create")}?kind=place"', tag)
-        tag = self.fab(reverse("albums"))
-        self.assertIn(f'data-fab-page="{reverse("photo_create")}"', tag)
 
     def test_every_screen_has_one_sheet_and_script_and_no_arc_menu(self):
         for url in (reverse("home"), reverse("calendar"), reverse("tastes"), reverse("albums")):
@@ -3296,11 +3294,12 @@ class AddSheetReviewTests(TestCase):
 
         return (Path(__file__).resolve().parent.parent / rel).read_text()
 
-    def test_wide_screen_has_add_link_on_memories(self):
+    def test_memories_add_button_is_link_without_script(self):
+        # 스크립트가 없어도 '추가' 는 등록 화면 링크 (폰·넓은 화면 모두 같은 버튼)
         html = self.client.get(reverse("tastes")).content.decode()
-        self.assertIn(f'class="btn primary wide-add" href="{reverse("taste_create")}"', html)
+        self.assertIn(f'class="add-btn" href="{reverse("taste_create")}"', html)
         html = self.client.get(reverse("tastes") + "?tab=record").content.decode()
-        self.assertIn(f'class="btn primary wide-add" href="{reverse("taste_create")}?kind=place"', html)
+        self.assertIn(f'class="add-btn" href="{reverse("taste_create")}?kind=place"', html)
 
     def test_scripts_guard_login_origin_and_top_level_sheet(self):
         popup = self.read("static/js/calendar-popup.js")
@@ -3574,3 +3573,18 @@ class PhotoSwipeTests(TestCase):
         self.assertTrue(all(s["src"] and s["thumb"] for s in strip))
         # 다른 곳에서 열면 넘기지 않으니 비어 있다
         self.assertEqual(self.client.get(reverse("photo_detail", args=[order[2]])).context["strip"], [])
+
+
+class FeedAuthorColorTests(TestCase):
+    """추억 피드 카드의 바탕색은 올린 사람의 '내 색' (누가 올렸는지 한눈에)."""
+
+    setUp = ScreenTests.setUp
+
+    def test_card_uses_author_color(self):
+        User.objects.filter(pk=self.a.pk).update(color="mint")
+        User.objects.filter(pk=self.b.pk).update(color="coral")
+        Taste.objects.create(couple=self.couple, author=self.a, category="음악", title="내 노래")
+        Taste.objects.create(couple=self.couple, author=self.b, category="음악", title="상대 노래")
+        html = self.client.get(reverse("tastes")).content.decode()
+        cards = dict(re.findall(r'style="--cat: var\(--(\w+)\)".*?<h3>(.*?)</h3>', html, re.S))
+        self.assertEqual(cards, {"mint": "내 노래", "coral": "상대 노래"})

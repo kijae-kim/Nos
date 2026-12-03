@@ -8,11 +8,10 @@
     <h1 class="page-title">앨범</h1>
     <p class="sub">지나온 장면들</p>
   </div>
-  {# 사진이 있든 없든 같은 자리 #}
-  <a class="add-link" href="{% url 'photo_create' %}"><svg class="i"><use href="#i-plus"/></svg>사진 올리기</a>
+  {% url 'photo_create' as add_href %}
+  {% include "_add_button.html" with href=add_href page=add_href label="사진 추가" %}
 </header>
 {% endblock %}
-{% block fab %}aria-label="사진 올리기" href="{% url 'photo_create' %}" data-fab-page="{% url 'photo_create' %}"{% endblock %}
 {% block content %}
 {% if memory %}
   <a class="memory art" href="{% url 'photo_detail' memory.pk %}" style="--photo: url('{{ memory.image.url }}')">

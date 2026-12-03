@@ -6,7 +6,6 @@
   var body = sheet && sheet.querySelector("[data-popup-body]");
   if (!sheet || !body || typeof sheet.showModal !== "function") return; // dialog 를 못 쓰면 링크 그대로
   var root = document.documentElement;
-  var fab = document.getElementById("fab");
   var dim = document.getElementById("dim");
   var wide = window.matchMedia("(min-width: 900px)");
 
@@ -32,7 +31,6 @@
     if (!sheet.open) {
       if (wide.matches) sheet.showModal(); else sheet.show();
       root.classList.add("sheet-open");
-      if (fab) { fab.dataset.label = fab.getAttribute("aria-label") || ""; fab.setAttribute("aria-label", "닫기"); }
     }
   }
   function open(url) {
@@ -77,7 +75,6 @@
   window.nosOpenDay = function (url, fields) { prefill = fields || null; open(url); };
   sheet.addEventListener("close", function () {
     root.classList.remove("sheet-open");
-    if (fab && fab.dataset.label) fab.setAttribute("aria-label", fab.dataset.label);
     seq++; // 늦게 온 응답은 버린다
     body.innerHTML = ""; // 팝업 안 화면(iframe)도 멈춘다
   });
@@ -125,11 +122,13 @@
     openPage(a.getAttribute("href"), a.textContent.trim());
   });
 
-  // + : 판이 열려 있으면 닫기(×), 아니면 그 화면의 추가 (날짜 팝업 또는 등록 화면 팝업). 스크립트가 없으면 href
-  if (fab) fab.addEventListener("click", function (e) {
-    if (sheet.open) { e.preventDefault(); close(); return; }
-    if (fab.dataset.fabPopup) { e.preventDefault(); open(fab.dataset.fabPopup); }
-    else if (fab.dataset.fabPage) { e.preventDefault(); openPage(fab.dataset.fabPage, fab.getAttribute("aria-label")); }
+  // 머리 줄의 '추가': 그 화면의 추가 팝업 (날짜 팝업 또는 등록 화면 팝업). 스크립트가 없으면 href
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-add-popup], a[data-add-page]");
+    if (!a) return;
+    e.preventDefault();
+    if (a.dataset.addPopup) open(a.dataset.addPopup);
+    else openPage(a.dataset.addPage, a.getAttribute("aria-label"));
   });
 
   // 미리 받은 값(text·start_time·end_time·end_date)을 팝업 칸에 넣는다. 시간이 있으면 하루 종일을 끈다
