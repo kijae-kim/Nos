@@ -1245,7 +1245,15 @@ def _day_photos(couple, start, end):
     for cover in DayCover.objects.filter(couple=couple, date__range=(start, end)).select_related("photo"):
         if cover.photo.shot_date == cover.date:  # 찍은 날을 고쳐 날짜가 어긋나면 자동으로
             out[cover.date] = cover.photo.thumb_url
-    return out
+    # 그날 앨범 사진이 없으면 그날 남긴 추억의 그림(올린 사진, 없으면 링크 미리보기)으로
+    tastes = couple.tastes.filter(created_at__date__range=(start, end)).exclude(
+        Q(image="") | Q(image__isnull=True), preview_image=""
+    ).only("pk", "image", "preview_image", "created_at").order_by("pk")
+    for t in tastes:
+        out.setdefault(timezone.localdate(t.created_at), t.image.url if t.image else t.preview_image)
+    # 칸의 style="--photo: url('…')" 에 들어가므로 따옴표·괄호·공백이 CSS 를 깨지 않게 (밖에서 가져온 미리보기 주소)
+    unsafe = {"'": "%27", '"': "%22", "(": "%28", ")": "%29", " ": "%20", "\\": "%5C"}
+    return {d: "".join(unsafe.get(ch, ch) for ch in url) for d, url in out.items()}
 
 
 @login_required

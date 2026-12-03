@@ -3656,3 +3656,26 @@ class DayPhotoTests(TestCase):
         self.assertEqual(html.count("data-cal-view-toggle aria-pressed"), 2)  # 폰·넓은 화면, 화살표 옆 동그라미
         self.assertNotIn("cal-view-row", html)  # 따로 한 줄을 차지하지 않는다 (달력 칸이 작아졌었다)
         self.assertIn('localStorage.getItem("nos.calView")', html)  # 그리기 전에 고른 보기 적용
+
+    def test_day_without_photo_uses_memory_thumbnail(self):
+        """그날 앨범 사진이 없을 때만 그날 남긴 추억의 미리보기·사진이 칸 배경이 된다."""
+        today = timezone.localdate()
+        t = Taste.objects.create(couple=self.couple, author=self.user, category="음악", title="My Wish",
+                                 preview_image="https://i.ytimg.com/vi/abc/hqdefault.jpg")
+        Taste.objects.create(couple=self.couple, author=self.user, category="영화", title="글만")  # 그림 없는 추억은 건너뜀
+        self.assertEqual(self.cells()[today]["photo"], t.preview_image)
+        p = self.photo(today)  # 그날 사진이 생기면 사진이 먼저
+        self.assertEqual(self.cells()[today]["photo"], p.thumb_url)
+
+    def test_memory_thumbnail_prefers_uploaded_image_and_other_couple_ignored(self):
+        today = timezone.localdate()
+        other = Couple.objects.create()
+        Taste.objects.create(couple=other, author=self.user, category="음악", title="남의", preview_image="https://x.example/a.jpg")
+        t = Taste.objects.create(couple=self.couple, author=self.user, category="책", title="책", image=self.png(),
+                                 preview_image="https://x.example/b.jpg")
+        self.assertEqual(self.cells()[today]["photo"], t.image.url)
+
+    def test_memory_thumbnail_url_cannot_break_css(self):
+        Taste.objects.create(couple=self.couple, author=self.user, category="영상", title="이상한 주소",
+                             preview_image="https://x.example/a'b(c) d.jpg")
+        self.assertEqual(self.cells()[timezone.localdate()]["photo"], "https://x.example/a%27b%28c%29%20d.jpg")
