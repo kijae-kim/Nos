@@ -30,7 +30,7 @@
   // 주소창·상태 표시줄 색을 지금 테마·모드의 앱 배경색(app.css 의 --bg-1)으로. 테마·모드를 바꾸면 따라 바뀐다
   var BAR = { "boat-light": "#E4EDFB", "journey-light": "#F8F0E3", "boat-dark": "#0B1026", "journey-dark": "#15111F" };
   // 시작 화면이 보이는 동안은 시작 화면 바탕(app.css 의 --hero-bg 맨 위 색)으로
-  var SPLASH = { "boat-light": "#2A45F5", "journey-light": "#1B1E4B", "boat-dark": "#2238D6", "journey-dark": "#1B1E4B" };
+  var SPLASH = { "boat-light": "#2A45F5", "journey-light": "#1B1E4B", "boat-dark": "#0D1338", "journey-dark": "#1B1E4B" };
   function syncBar() {
     var meta = document.getElementById("theme-color");
     var key = root.dataset.theme + "-" + root.dataset.mode;
