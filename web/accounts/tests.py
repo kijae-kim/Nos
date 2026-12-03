@@ -578,3 +578,17 @@ class OnboardingTests(TestCase):
         self.assertNotIn("data-tutorial", self.client.get(reverse("taste_create") + "?sheet=1").content.decode())
         self.client.logout()
         self.assertNotIn("data-tutorial", self.client.get(reverse("account_login")).content.decode())
+
+
+class NewsIdLengthTests(TestCase):
+    """소식 id 는 User.news_seen 칸에 들어가야 한다. 넘으면 운영 DB(Postgres)가 저장을 거부해
+    '확인'을 눌러도 화면을 옮길 때마다 팝업이 다시 뜬다 (2026-12-03, SQLite 는 길이를 안 봐서 못 잡았다)."""
+
+    def test_every_news_id_fits_news_seen(self):
+        from .models import User
+        from .news import NEWS
+
+        limit = User._meta.get_field("news_seen").max_length
+        for item in NEWS:
+            self.assertLessEqual(len(item["id"]), limit, item["id"])
+        self.assertEqual(len({item["id"] for item in NEWS}), len(NEWS))  # 겹치지 않게
