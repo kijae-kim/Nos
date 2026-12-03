@@ -1376,8 +1376,10 @@ form > button.add-link { background: none; border: 0; padding: 0; cursor: pointe
 
 /* 캘린더 일정·사진 보기 (html[data-cal-view]).
    일정 보기: 사진이 있는 날은 날짜 아래 작은 점만. 사진 보기: 칸 전체가 그날 사진, 일정 막대는 자리만 두고 숨김 */
-.day.has-photo > b, .cell.has-photo > b { position: relative; }
-html:not([data-cal-view="photo"]) .has-photo > b::after { content: ""; position: absolute; left: 50%; bottom: -3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--primary); }
+/* 일정 보기에서 그날 사진(또는 추억)이 있다는 표시: 칸 오른쪽 위 초록 점 (모든 테마 같은 색) */
+:root { --active-dot: #22C55E; }
+.day.has-photo, .cell.has-photo { position: relative; }
+html:not([data-cal-view="photo"]) .has-photo::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--active-dot); box-shadow: 0 0 0 1.5px var(--surface); pointer-events: none; }
 html[data-cal-view="photo"] .day.has-photo, html[data-cal-view="photo"] .cell.has-photo { background: linear-gradient(rgb(0 0 0 / .25), rgb(0 0 0 / .25)), var(--photo) center / cover no-repeat; }
 html[data-cal-view="photo"] .has-photo > b { color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / .45); }
 html[data-cal-view="photo"] .has-photo.out { opacity: .55; }
