@@ -8,7 +8,8 @@ from django.core.cache import cache
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Count, Exists, F, OuterRef
+from django.db.models import Count, Exists, F, OuterRef, Q
+from django.utils.http import url_has_allowed_host_and_scheme
 from urllib.parse import urlencode
 
 from django.http import Http404, HttpResponse, JsonResponse
@@ -29,7 +30,7 @@ from .storage import MAX_IMAGE_BYTES, delete_file
 from .forms import (
     AlbumForm, CreateForm, EventForm, JoinForm, LabelForm, MomentForm, QuickEventForm, PhotoForm, PlaceForm, ProfileForm, TasteCommentForm, WishListForm, WishPlaceForm,
 )
-from .models import Album, CalendarFeed, Couple, Event, Label, Photo, RegionMark, Taste, TasteComment, TasteLike, WishList, WishPlace
+from .models import Album, CalendarFeed, Couple, DayCover, Event, Label, Photo, RegionMark, Taste, TasteComment, TasteLike, WishList, WishPlace
 
 
 def _render_connect(request, create_form=None, join_form=None):
@@ -289,6 +290,7 @@ def calendar(request):
             by_date[d].append(event)
             d += timedelta(days=1)
 
+    day_photos = _day_photos(user.couple, grid_start, grid_end)
     grid = []
     for week in weeks:
         week_events = list({e.pk: e for d in week for e in by_date.get(d, [])}.values())
@@ -310,6 +312,7 @@ def calendar(request):
                 "events": by_date.get(d, []),
                 "pieces": shown,
                 "more": sum(1 for p in lanes[i] if p["lane"] >= 2),
+                "photo": day_photos.get(d),
             })
         grid.append(row)
 
@@ -1231,6 +1234,34 @@ def _photos_by_month(photos):
     return by_month
 
 
+def _day_photos(couple, start, end):
+    """달력 칸 배경: 날짜 → 그날 대표 사진(작은 사진 주소). 직접 고른 것, 없으면 그날 가장 먼저 올린 사진."""
+    photos = couple.photos.filter(
+        Q(taken_on__range=(start, end)) | Q(taken_on__isnull=True, created_at__date__range=(start, end))
+    ).only("pk", "image", "thumb", "taken_on", "created_at").order_by("pk")
+    out = {}
+    for p in photos:
+        out.setdefault(p.shot_date, p.thumb_url)
+    for cover in DayCover.objects.filter(couple=couple, date__range=(start, end)).select_related("photo"):
+        if cover.photo.shot_date == cover.date:  # 찍은 날을 고쳐 날짜가 어긋나면 자동으로
+            out[cover.date] = cover.photo.thumb_url
+    return out
+
+
+@login_required
+@require_POST
+def photo_set_day_cover(request, pk):
+    """이 사진을 찍은 날 캘린더 칸의 대표 사진으로."""
+    photo = get_object_or_404(Photo, pk=pk, couple=request.user.couple)
+    DayCover.objects.update_or_create(couple=request.user.couple, date=photo.shot_date, defaults={"photo": photo})
+    d = photo.shot_date
+    messages.success(request, f"{d.month}월 {d.day}일 캘린더 대표 사진으로 정했어요.")
+    back = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(back)  # 넘겨 보던 자리(?from=)를 그대로
+    return redirect("photo_detail", pk=photo.pk)
+
+
 @login_required
 def photo_detail(request, pk):
     """사진 하나. ?from=all(전체 사진)·album(그 앨범)이면 그 화면 순서대로 옆으로 넘기고, 뒤로는 그 화면으로."""
@@ -1264,6 +1295,7 @@ def photo_detail(request, pk):
     return render(request, "couples/photo_detail.html", {
         "photo": photo, "back_url": back_url, "prev_url": prev_url, "next_url": next_url,
         "position": position, "strip": strip,
+        "is_day_cover": DayCover.objects.filter(couple=couple, date=photo.shot_date, photo=photo).exists(),
     })
 
 
