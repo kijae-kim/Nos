@@ -3650,3 +3650,9 @@ class DayPhotoTests(TestCase):
         html = self.client.get(reverse("calendar")).content.decode()
         self.assertIn("has-photo", html)
         self.assertIn("--photo: url(", html)
+
+    def test_calendar_has_event_photo_switch_on_both_layouts(self):
+        html = self.client.get(reverse("calendar")).content.decode()
+        self.assertEqual(html.count('data-cal-view="event"'), 2)  # 폰·넓은 화면
+        self.assertEqual(html.count('data-cal-view="photo"'), 2)
+        self.assertIn('localStorage.getItem("nos.calView")', html)  # 그리기 전에 고른 보기 적용
