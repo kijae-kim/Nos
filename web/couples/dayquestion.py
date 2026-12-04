@@ -1,6 +1,13 @@
 """다음 날 질문: 데이트한 날 1~3일 뒤 홈에 뜨는 질문 카드와 그날 한 줄.
 설계 docs/superpowers/specs/2026-12-04-date-question-design.md "다음 날 질문".
 데이트한 날 판단은 결산과 같은 couples/days.py 를 쓴다."""
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+from django.db.models import F
+
+from .days import date_days, photos_between
+from .models import DayNote, Event
 
 # 짝수 칸 큰 질문, 홀수 칸 작은 질문. 날짜로 골라 두 사람이 같은 질문을 받는다
 QUESTIONS = [
@@ -42,3 +49,98 @@ def lead(when, place):
 
 def question_for(day, lead_words):
     return f"{lead_words} {QUESTIONS[day.toordinal() % len(QUESTIONS)]}"
+
+
+WINDOW = 3  # 데이트한 날로부터 1~3일 동안 카드가 뜬다
+WEEK_CAP = 2  # 한 주(월~일)에 앱이 먼저 묻는 날짜 수
+
+
+def _week(day):
+    return day - timedelta(days=day.weekday())
+
+
+def outing_spans(couple, start, end):
+    """[start, end] 안의 '물을 날' → 그 나들이의 (첫날, 끝날).
+    여러 날 공통 일정은 끝나는 날 하나로 묻고, 끝나는 날이 end 뒤면(아직 진행 중) 하나도 묻지 않는다."""
+    spans = {d: (d, d) for d in date_days(couple, start, end)}
+    trips = (Event.objects.filter(couple=couple, scope=Event.SHARED, end_date__gt=F("date"))
+             .overlapping(start, end).only("date", "end_date"))
+    for e in trips:
+        d = max(e.date, start)
+        while d <= min(e.end_date, end):
+            spans.pop(d, None)
+            d += timedelta(days=1)
+    for e in trips:
+        if e.end_date <= end:
+            first = spans.get(e.end_date, (e.date, e.end_date))[0]
+            spans[e.end_date] = (min(first, e.date), e.end_date)
+    return spans
+
+
+@dataclass
+class Card:
+    day: date
+    question: str
+    note: DayNote
+    partner_note: DayNote | None
+
+    @property
+    def partner_answered(self):
+        return bool(self.partner_note and self.partner_note.answered)
+
+
+def _partner_note(couple, partner, day):
+    return DayNote.objects.filter(couple=couple, user=partner, date=day).first()
+
+
+def _place_word(couple, first, last):
+    e = (Event.objects.filter(couple=couple, scope=Event.SHARED).overlapping(first, last)
+         .order_by("date", F("start_time").asc(nulls_first=True), "pk").first())
+    if not e:
+        return ""
+    return e.place or e.title
+
+
+def pick_card(couple, user, today):
+    """홈에 띄울 질문 카드 하나, 없으면 None. 처음 뜨는 카드는 이때 DayNote 행을 만든다."""
+    partner = user.partner
+    if not partner:
+        return None
+    start, end = today - timedelta(days=WINDOW), today - timedelta(days=1)
+    # 이미 뜬 카드: 답하거나 건너뛸 때까지 기간 안에서 계속 보인다
+    open_note = (DayNote.objects.filter(couple=couple, user=user, asked=True, text__isnull=True,
+                                        date__range=(start, end)).order_by("-date").first())
+    if open_note:
+        return Card(open_note.date, open_note.question, open_note, _partner_note(couple, partner, open_note.date))
+
+    spans = outing_spans(couple, start, end)
+    mine = set(DayNote.objects.filter(couple=couple, user=user, date__range=(start, end)).values_list("date", flat=True))
+    candidates = [d for d in spans if d not in mine]
+    if not candidates:
+        return None
+    # 한 주 두 번: 질문 날짜가 속한 주에 이미 물은 날짜(누구에게든)가 둘이면 그 주의 다른 날은 묻지 않는다
+    asked = set(DayNote.objects.filter(
+        couple=couple, asked=True, date__range=(_week(min(candidates)), _week(max(candidates)) + timedelta(days=6)),
+    ).values_list("date", flat=True))
+    candidates = [d for d in candidates
+                  if d in asked or len({a for a in asked if _week(a) == _week(d)}) < WEEK_CAP]
+    if not candidates:
+        return None
+    # 사진이 있는 나들이 먼저, 같으면 최근 날
+    shots = {p.shot_date for p in photos_between(couple, min(spans[d][0] for d in candidates), end).only("taken_on", "created_at")}
+
+    def has_photo(d):
+        first, last = spans[d]
+        return any(first <= s <= last for s in shots)
+
+    day = max(candidates, key=lambda d: (has_photo(d), d))
+    first, last = spans[day]
+    partner_note = _partner_note(couple, partner, day)
+    if partner_note:
+        question = partner_note.question
+    else:
+        question = question_for(day, lead(when_word(day, today, first != last), _place_word(couple, first, last)))
+    note, _ = DayNote.objects.get_or_create(
+        couple=couple, date=day, user=user, defaults={"question": question, "asked": True},
+    )
+    return Card(day, note.question, note, partner_note)
