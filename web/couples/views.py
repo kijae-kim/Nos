@@ -136,6 +136,7 @@ def home(request):
     tomorrow = today + timedelta(days=1)
     today_events = list(visible.overlapping(today, tomorrow).order_by("date", F("start_time").asc(nulls_first=True), "pk")[:4])
     next_event = None if today_events else visible.not_past(today).first()
+    day_card = dayquestion.pick_card(couple, user, today)
     return render(
         request,
         "couples/home.html",
@@ -149,7 +150,9 @@ def home(request):
             "today_events": today_events,
             "next_event": next_event,
             "recent_news": _recent_news(couple, user, partner),
-            "day_card": dayquestion.pick_card(couple, user, today),
+            "day_card": day_card,
+            # 질문 카드는 한 번에 한 장: 다음 날 카드가 있으면 별의 질문은 그 카드가 사라진 뒤에 뜬다
+            "star_card": None if day_card else starquestion.pick_card(couple, user, today),
             "recap_card": recaps.current_card(couple, today),
         },
     )

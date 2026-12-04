@@ -1512,3 +1512,26 @@ html[data-mode="dark"] .recap-rank li, html[data-mode="dark"] .recap-done, html[
 .day-notes-row { display: flex; gap: 8px; }
 .day-notes-row input { flex: 1; min-width: 0; }
 .day-notes-row .btn { width: auto; flex: none; padding: 0 18px; height: auto; }
+
+/* ---------- 별의 질문 (홈 카드, 우리 › 별의 질문) ---------- */
+.star-card-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; color: var(--primary); }
+svg.i.star-card-mark { width: 16px; height: 16px; fill: currentColor; }
+.star-card-quote { font-size: 14px; color: var(--text); line-height: 1.6; white-space: pre-line; }
+.star-card-quote span { display: block; font-size: 12px; color: var(--muted); }
+.star-card-source { font-size: 13px; color: var(--muted); margin-top: -4px; }
+.star-card-gap { flex: 1; }
+.star-keep { display: inline-flex; align-items: center; gap: 4px; padding: 10px 0; }
+.star-keep svg.i { width: 18px; height: 18px; }
+.star-keep[aria-pressed="true"] { color: var(--primary); }
+.star-keep[aria-pressed="true"] svg.i { fill: currentColor; }
+/* 여정: 별 하나가 반짝이다 펼쳐진다 */
+[data-theme="journey"] .star-card svg.star-card-mark { animation: star-twinkle 1.6s var(--ease) both; }
+@keyframes star-twinkle {
+  0% { transform: scale(.2) rotate(-40deg); opacity: 0; }
+  45% { transform: scale(1.5) rotate(10deg); opacity: 1; }
+  70% { transform: scale(.9); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="journey"] .star-card svg.star-card-mark { animation: none; }
+}

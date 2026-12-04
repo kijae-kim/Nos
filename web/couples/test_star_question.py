@@ -329,3 +329,52 @@ class WriteTests(StarMixin, TestCase):
         self.assertEqual((r.status_code, r.json()["error"]), (400, "한 줄을 적어 주세요."))
         r = self.post(self.mine, text="가" * 201)
         self.assertEqual((r.status_code, r.json()["error"]), (400, "200자까지 쓸 수 있어요."))
+
+
+# ---------- Task 5: 홈 카드 ----------
+class HomeStarTests(StarMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.a)
+
+    def home(self, day):
+        with patch("couples.views.timezone.localdate", return_value=day):
+            return self.client.get(reverse("home")).content.decode()
+
+    def test_home_shows_star_card_on_star_day(self):
+        self.note(self.a, 7, M)
+        html = self.home(M)
+        for s in ("별이 보낸 질문", "병 속 편지", "— 소크라테스에게서", "data-keep", "간직하기", "한 단어도 괜찮아요"):
+            self.assertIn(s, html)
+        self.assertIn(reverse("star_note", args=[self.a.star_notes.get().pk]), html)
+
+    def test_poem_shows_original_and_work(self):
+        q = next(q for q in ALL_QUESTIONS if q.quote)
+        self.note(self.a, q.id, M)
+        html = self.home(M)
+        self.assertIn(f"「{q.work}」", html)
+        self.assertIn(q.source, html)
+        self.assertNotIn("에게서", html)
+
+    def test_day_card_first_then_star(self):
+        from .models import StarNote
+        from .starquestion import star_day
+        monday = M
+        while star_day(self.couple, monday) is None:
+            monday += timedelta(weeks=1)
+        day = star_day(self.couple, monday)
+        self.event(day - timedelta(days=1))
+        html = self.home(day)
+        self.assertIn("어제", html)
+        self.assertNotIn("별이 보낸 질문", html)
+        self.assertFalse(StarNote.objects.exists())
+        with patch("couples.views.timezone.localdate", return_value=day):
+            self.client.post(reverse("day_note", args=[(day - timedelta(days=1)).isoformat()]), {"text": "답", "from": "home"})
+        self.assertIn("별이 보낸 질문", self.home(day))
+
+    def test_home_hint_when_partner_answered(self):
+        self.note(self.a, 7, M)
+        self.note(self.b, 7, M, text="비밀")
+        html = self.home(M)
+        self.assertIn("바다가 남겼어요. 쓰면 함께 열려요.", html)
+        self.assertNotIn("비밀", html)
