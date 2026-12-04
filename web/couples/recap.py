@@ -9,12 +9,12 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from django.db.models import Q
+from django.db.models import Min
 from django.utils import timezone
 
 from anniversaries import services as anniversary_services
 
-from .days import date_days, outings
+from .days import date_days, outings, photos_between
 from .models import DayCover, Event, Photo, Taste
 
 KINDS = ("spring", "summer", "autumn", "winter", "year")
@@ -71,6 +71,7 @@ class Recap:
     best_day_photo: Photo | None = None
     moments: list = field(default_factory=list)
     season_counts: list = field(default_factory=list)
+    season_bars: list = field(default_factory=list)  # (계절, 날 수, 가장 많은 계절 대비 %)
     top_season: str | None = None
     next_anniversary: object = None
 
@@ -82,9 +83,7 @@ def _local_range(qs, start, end):
 
 def _photos(couple, start, end):
     """기간에 찍은(찍은 날이 없으면 올린) 사진. 올린 순."""
-    photos = (Photo.objects.filter(couple=couple)
-              .filter(Q(taken_on__range=(start, end)) | Q(taken_on__isnull=True))
-              .select_related("place").order_by("created_at", "pk"))
+    photos = photos_between(couple, start, end).select_related("place").order_by("created_at", "pk")
     return [p for p in photos if start <= p.shot_date <= end]
 
 
@@ -134,6 +133,8 @@ def build(couple, period, today):
     if period.kind == "year":
         per_season = Counter(_season_of(d) for d in days)
         recap.season_counts = [(NAMES[s], per_season[s]) for s in SEASONS]
+        most = max(per_season[s] for s in SEASONS)
+        recap.season_bars = [(NAMES[s], per_season[s], round(per_season[s] * 100 / most) if most else 0) for s in SEASONS]
         best = max(SEASONS, key=lambda s: (per_season[s], -SEASONS.index(s)))
         recap.top_season = NAMES[best] if per_season[best] else None
 
@@ -142,18 +143,24 @@ def build(couple, period, today):
     return recap
 
 
+MIN_YEAR = 2000  # 카메라 시계가 안 맞은 사진(1970년 등) 때문에 결산 목록이 수백 개로 늘지 않게
+
+
 def _first_year(couple):
+    """결산을 찾기 시작할 해: 커플을 만든 해, 가장 이른 일정·찍은 날·올린 날 가운데 가장 이른 해 (2000년 이전은 무시)."""
     years = [timezone.localdate(couple.created_at).year]
-    first_event = Event.objects.filter(couple=couple).order_by("date").values_list("date", flat=True).first()
-    if first_event:
-        years.append(first_event.year)
-    first_photo = Photo.objects.filter(couple=couple).order_by("taken_on").values_list("taken_on", flat=True).first()
-    if first_photo:
-        years.append(first_photo.year)
-    first_upload = Photo.objects.filter(couple=couple).order_by("created_at").values_list("created_at", flat=True).first()
+    first_event = Event.objects.filter(couple=couple, date__year__gte=MIN_YEAR).aggregate(d=Min("date"))["d"]
+    photos = Photo.objects.filter(couple=couple)
+    first_taken = photos.filter(taken_on__year__gte=MIN_YEAR).aggregate(d=Min("taken_on"))["d"]
+    first_upload = photos.aggregate(d=Min("created_at"))["d"]
+    years += [d.year for d in (first_event, first_taken) if d]
     if first_upload:
         years.append(timezone.localdate(first_upload).year)
-    return min(years)
+    return max(MIN_YEAR, min(years))
+
+
+def _has_enough_days(couple, period):
+    return len(date_days(couple, period.start, period.end)) >= MIN_DAYS
 
 
 def _opened(couple, today):
@@ -168,13 +175,19 @@ def _opened(couple, today):
 
 
 def available(couple, today):
-    return [p for p in _opened(couple, today) if build(couple, p, today)]
+    """열렸고 데이트한 날이 충분한 결산 (최근에 열린 순). 데이트한 날 수만 센다."""
+    return [p for p in _opened(couple, today) if _has_enough_days(couple, p)]
 
 
 def current_card(couple, today):
-    for p in _opened(couple, today):
-        if p.opens_on + timedelta(days=CARD_DAYS) <= today:
-            continue
-        if build(couple, p, today):
+    """홈 카드: 열린 지 7일이 안 된 결산 가운데 가장 늦게 열린 것. 기간 안이 아니면 DB 를 보지 않는다."""
+    candidates = [
+        period_for(kind, year)
+        for year in (today.year, today.year - 1)
+        for kind in KINDS
+    ]
+    candidates = [p for p in candidates if p.opens_on <= today < p.opens_on + timedelta(days=CARD_DAYS)]
+    for p in sorted(candidates, key=lambda p: (p.opens_on, p.kind == "year"), reverse=True):
+        if _has_enough_days(couple, p):
             return p
     return None

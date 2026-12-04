@@ -66,8 +66,8 @@
   <section class="recap-scene recap-seasons">
     <p class="recap-kicker">계절마다 만난 날</p>
     <ul class="recap-bars-chart">
-      {% for name, count in recap.season_counts %}
-        <li><span>{{ name }}</span><i style="--n: {{ count }}"></i><b>{{ count }}일</b></li>
+      {% for name, count, pct in recap.season_bars %}
+        <li><span>{{ name }}</span><i style="--p: {{ pct }}%"></i><b>{{ count }}일</b></li>
       {% endfor %}
     </ul>
     {% if recap.top_season %}<p>우리는 {{ recap.top_season }}에 제일 많이 만났어요</p>{% endif %}

@@ -22,14 +22,22 @@ def _shared_events(couple, start, end):
     return Event.objects.filter(couple=couple, scope=Event.SHARED).overlapping(start, end).only("date", "end_date")
 
 
+def photos_between(couple, start, end):
+    """기간에 찍은 사진 후보. 찍은 날이 없는 사진은 올린 날 앞뒤 하루까지만 가져온다 (시간대 차이 여유).
+    정확한 날짜 판정은 Photo.shot_date 로 한다."""
+    day = timedelta(days=1)
+    return Photo.objects.filter(couple=couple).filter(
+        Q(taken_on__range=(start, end))
+        | Q(taken_on__isnull=True, created_at__date__range=(start - day, end + day))
+    )
+
+
 def date_days(couple, start, end):
     """[start, end] 안의 데이트한 날 집합."""
     days = set()
     for e in _shared_events(couple, start, end):
         days.update(_span(max(e.date, start), min(e.end_date or e.date, end)))
-    photos = Photo.objects.filter(couple=couple).filter(
-        Q(taken_on__range=(start, end)) | Q(taken_on__isnull=True)
-    ).only("taken_on", "created_at")
+    photos = photos_between(couple, start, end).only("taken_on", "created_at")
     for p in photos:
         if start <= p.shot_date <= end:
             days.add(p.shot_date)

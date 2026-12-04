@@ -203,3 +203,32 @@ class RecapViewTests(RecapDataMixin, TestCase):
         with patch("couples.views.timezone.localdate", return_value=date(2026, 12, 31)):
             r = self.client.get(reverse("recap", args=["year", 2026]))
         self.assertContains(r, "가을에 제일 많이 만났어요")
+
+
+class RecapReviewFixTests(RecapDataMixin, TestCase):
+    def test_first_year_ignores_bogus_old_dates_and_null_taken_on(self):
+        from .recap import _first_year
+        self.photo(None)
+        self.photo(date(1970, 1, 1))
+        self.photo(date(2024, 5, 1))
+        self.assertEqual(_first_year(self.couple), 2024)
+
+    def test_available_query_count_is_bounded(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        self.autumn_data()
+        self.photo(date(1970, 1, 1))
+        with CaptureQueriesContext(connection) as ctx:
+            available(self.couple, date(2026, 12, 31))
+        self.assertLess(len(ctx.captured_queries), 80)
+
+    def test_season_bars_are_relative_to_busiest_season(self):
+        for m, n in ((4, 30), (10, 15)):
+            for d in range(1, n + 1):
+                self.event(date(2026, m, d))
+        r = build(self.couple, period_for("year", 2026), date(2026, 12, 31))
+        self.assertEqual([(name, pct) for name, _, pct in r.season_bars], [("봄", 100), ("여름", 0), ("가을", 50), ("겨울", 0)])
+
+    def test_current_card_outside_window_does_no_queries(self):
+        with self.assertNumQueries(0):
+            self.assertIsNone(current_card(self.couple, date(2026, 12, 20)))
