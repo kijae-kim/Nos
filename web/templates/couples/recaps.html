@@ -1,0 +1,26 @@
+{% extends "layout_app.html" %}
+{% block head_title %}결산 · {{ APP_NAME }}{% endblock %}
+{% block header %}
+<header class="row-between bar-head">
+  <a class="circle" href="{% url 'us' %}" aria-label="뒤로"><svg class="i"><use href="#i-left"/></svg></a>
+  <h1 class="bar-title">결산</h1>
+  <span class="spacer"></span>
+</header>
+{% endblock %}
+{% block content %}
+{% if periods %}
+  <ul class="menu card">
+    {% for p in periods %}
+    <li>
+      <a href="{% url 'recap' p.kind p.year %}">
+        <span class="icon-tile recap-tile" data-season="{{ p.kind }}"><svg class="i"><use href="#i-journal"/></svg></span>
+        <span class="main"><strong>{{ p.title }}</strong><small>{{ p.start|date:"Y. n. j." }} – {{ p.end|date:"Y. n. j." }}</small></span>
+        <svg class="i chev"><use href="#i-right"/></svg>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="empty card">계절이 끝나면 여기에 우리의 결산이 쌓여요.</p>
+{% endif %}
+{% endblock %}

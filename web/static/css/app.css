@@ -1418,3 +1418,76 @@ button.cal-view-btn { border: 0; padding: 0; cursor: pointer; color: var(--text)
   background: var(--text); color: var(--surface); font-size: 13px; font-weight: 600; box-shadow: var(--shadow);
   transform: translate(-50%, -8px); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
 .cal-view-note.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- 결산 (templates/couples/recap.html, static/js/recap.js) ---------- */
+/* 계절 색: 봄 장미, 여름 하늘, 가을 복숭아, 겨울 라벤더, 한 해는 홈 카드 그라디언트 */
+[data-season="spring"] { --season: var(--rose); }
+[data-season="summer"] { --season: var(--sky); }
+[data-season="autumn"] { --season: var(--peach); }
+[data-season="winter"] { --season: var(--lav); }
+[data-season="year"] { --season: var(--hero-bg); }
+
+.recap {
+  min-height: 100dvh; position: relative; display: grid; gap: 0;
+  background: var(--season); color: var(--on-pastel); font-family: var(--font);
+  padding: calc(64px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));
+}
+.recap[data-season="year"] { color: #fff; }
+.recap-top {
+  position: fixed; inset: 0 0 auto; z-index: 2; display: flex; align-items: center; gap: 10px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 8px;
+}
+.recap-bars { flex: 1; display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.recap-bars li { flex: 1; height: 3px; border-radius: 3px; background: currentColor; opacity: .25; transition: opacity .2s; }
+.recap-bars li.seen { opacity: .9; }
+.recap-close { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: inherit; background: rgba(255, 255, 255, .22); }
+.recap-scene {
+  display: grid; align-content: center; gap: 14px; min-height: calc(100dvh - 96px);
+  max-width: 420px; width: 100%; margin: 0 auto; text-align: center;
+}
+.recap.paged .recap-scene { display: none; }
+.recap.paged .recap-scene.on { display: grid; animation: recap-in .35s var(--ease) both; }
+@keyframes recap-in { from { opacity: 0; transform: translateY(12px); } }
+.recap h1, .recap h2 { font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.25; }
+.recap p { font-size: 16px; font-weight: 600; line-height: 1.5; }
+.recap-kicker { font-size: 13px !important; font-weight: 600; opacity: .75; }
+.recap-big { display: flex; justify-content: center; align-items: baseline; gap: 6px; font-size: 22px !important; }
+.recap-big b { font-size: 88px; font-weight: 800; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.recap-rank, .recap-list, .recap-bars-chart { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; text-align: left; }
+.recap-rank li {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+  padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, .35);
+}
+.recap-rank .no { font-size: 13px; font-weight: 800; opacity: .7; }
+.recap-rank strong { font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recap-rank small { font-size: 13px; font-weight: 600; opacity: .75; }
+.recap-list { text-align: center; font-size: 16px; font-weight: 600; }
+.recap-photos figure { margin: 0; display: grid; gap: 10px; }
+.recap-photos img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 24px; box-shadow: var(--shadow); }
+.recap-photos figcaption { font-size: 13px; font-weight: 600; opacity: .8; }
+.recap-bars-chart li { display: grid; grid-template-columns: 40px 1fr 44px; align-items: center; gap: 10px; font-weight: 700; }
+.recap-bars-chart i { display: block; height: 14px; border-radius: 7px; background: currentColor; opacity: .8; width: calc(var(--n) * 12px + 4px); max-width: 100%; }
+.recap-bars-chart b { font-size: 13px; text-align: right; }
+.recap-done {
+  justify-self: center; margin-top: 8px; padding: 12px 22px; border-radius: 999px;
+  font-weight: 700; color: inherit; background: rgba(255, 255, 255, .35);
+}
+html[data-mode="dark"] .recap-rank li, html[data-mode="dark"] .recap-done, html[data-mode="dark"] .recap-close { background: rgba(255, 255, 255, .12); }
+
+/* 홈의 결산 카드, 결산 목록 아이콘 */
+.recap-card {
+  display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 22px;
+  background: var(--season); color: var(--on-pastel); box-shadow: var(--shadow);
+}
+.recap-card[data-season="year"] { color: #fff; }
+.recap-card .main { flex: 1; display: grid; gap: 2px; }
+.recap-card strong { font-size: 16px; font-weight: 700; }
+.recap-card small { font-size: 13px; opacity: .8; }
+.recap-card-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 14px; background: rgba(255, 255, 255, .4); }
+.recap-tile { background: var(--season); color: var(--on-pastel); }
+.recap-tile[data-season="year"] { color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .recap.paged .recap-scene.on { animation: none; }
+  .recap-bars li { transition: none; }
+}

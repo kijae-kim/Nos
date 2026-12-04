@@ -1,0 +1,9 @@
+{# 계절·한 해 결산이 열린 뒤 7일 동안 홈에 보이는 카드 (couples/recap.py current_card) #}
+<a class="recap-card" data-season="{{ recap_card.kind }}" href="{% url 'recap' recap_card.kind recap_card.year %}">
+  <span class="recap-card-icon" aria-hidden="true"><svg class="t-boat" width="22" height="24"><use href="#boat"/></svg><svg class="t-journey" width="20" height="20"><use href="#star"/></svg></span>
+  <span class="main">
+    <strong>우리의 {% if recap_card.kind == "year" %}{{ recap_card.title }}{% else %}{{ recap_card.name }}{% endif %}이 도착했어요</strong>
+    <small>한 장씩 넘겨 보며 돌아봐요</small>
+  </span>
+  <svg class="i chev" aria-hidden="true"><use href="#i-right"/></svg>
+</a>

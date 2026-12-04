@@ -25,7 +25,7 @@ from anniversaries import services as anniversary_services
 from memos.board import MEMO_CATEGORY, board_url as memo_board_url
 from memos.models import Memo
 
-from . import ics, linkpreview, places, placesearch, quickparse, quota, services
+from . import ics, linkpreview, places, placesearch, quickparse, quota, recap as recaps, services
 from .storage import MAX_IMAGE_BYTES, delete_file
 from .forms import (
     AlbumForm, CreateForm, EventForm, JoinForm, LabelForm, MomentForm, QuickEventForm, PhotoForm, PlaceForm, ProfileForm, TasteCommentForm, WishListForm, WishPlaceForm,
@@ -149,6 +149,7 @@ def home(request):
             "today_events": today_events,
             "next_event": next_event,
             "recent_news": _recent_news(couple, user, partner),
+            "recap_card": recaps.current_card(couple, today),
         },
     )
 
@@ -217,6 +218,26 @@ def us(request):
         "couples/us.html",
         {"form": form, "couple": couple, "partner": user.partner, "days": couple.days_together},
     )
+
+
+# ---------- 결산 ----------
+
+@login_required
+def recap_list(request):
+    """지난 계절·한 해 결산 목록 (우리 › 결산)."""
+    periods = recaps.available(request.user.couple, timezone.localdate())
+    return render(request, "couples/recaps.html", {"periods": periods})
+
+
+@login_required
+def recap_detail(request, kind, year):
+    """한 장씩 넘겨 보는 결산. 아직 안 열렸거나 데이트한 날이 부족하면 404."""
+    if kind not in recaps.KINDS:
+        raise Http404
+    data = recaps.build(request.user.couple, recaps.period_for(kind, year), timezone.localdate())
+    if data is None:
+        raise Http404
+    return render(request, "couples/recap.html", {"recap": data, "period": data.period})
 
 
 # ---------- 캘린더 ----------

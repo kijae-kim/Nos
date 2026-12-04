@@ -1,7 +1,9 @@
 """계절·한 해 결산 테스트 (docs/superpowers/plans/2026-12-04-recap.md)."""
 from datetime import date, datetime
+from unittest.mock import patch
 
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
@@ -161,3 +163,43 @@ class RecapListTests(RecapDataMixin, TestCase):
         self.event(date(2026, 4, 6))
         self.assertEqual([(p.kind, p.year) for p in available(self.couple, date(2026, 12, 31))],
                          [("year", 2026), ("autumn", 2026), ("spring", 2026)])
+
+
+class RecapViewTests(RecapDataMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.autumn_data()
+        self.client.force_login(self.a)
+        patcher = patch("couples.views.timezone.localdate", return_value=date(2026, 12, 1))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_detail_shows_scenes(self):
+        r = self.client.get(reverse("recap", args=["autumn", 2026]))
+        self.assertContains(r, "2026년 가을")
+        self.assertContains(r, "성수")
+        self.assertContains(r, "함께한 날 4일")
+        self.assertContains(r, 'class="recap-scene', count=6)
+
+    def test_detail_404_when_not_open_unknown_or_too_few(self):
+        for kind, year in (("autumn", 2027), ("monsoon", 2026), ("spring", 2026)):
+            self.assertEqual(self.client.get(reverse("recap", args=[kind, year])).status_code, 404)
+
+    def test_home_card_during_window_only(self):
+        self.assertContains(self.client.get(reverse("home")), "우리의 가을이 도착했어요")
+        with patch("couples.views.timezone.localdate", return_value=date(2026, 12, 8)):
+            self.assertNotContains(self.client.get(reverse("home")), "도착했어요")
+
+    def test_us_links_to_list_and_list_shows_opened(self):
+        self.assertContains(self.client.get(reverse("us")), reverse("recaps"))
+        self.assertContains(self.client.get(reverse("recaps")), reverse("recap", args=["autumn", 2026]))
+
+    def test_other_couple_cannot_see(self):
+        self.client.force_login(self.c)
+        self.assertEqual(self.client.get(reverse("recap", args=["autumn", 2026])).status_code, 404)
+
+    def test_year_recap_has_season_scene(self):
+        self.event(date(2026, 4, 5))
+        with patch("couples.views.timezone.localdate", return_value=date(2026, 12, 31)):
+            r = self.client.get(reverse("recap", args=["year", 2026]))
+        self.assertContains(r, "가을에 제일 많이 만났어요")
