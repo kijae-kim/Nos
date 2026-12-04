@@ -568,7 +568,9 @@ def _day_notes_context(user, couple, day):
         "partner_waiting": any(n.user_id != user.pk and n.answered and n.pk not in shown for n in rows),
         "my_note": next((n for n in rows if n.user_id == user.pk), None),
         "partner": user.partner,
-        "can_write": day < today,
+        # 건너뛴 날은 4일째부터 쓸 수 있다 (dayquestion.save_note)
+        "can_write": day < today and not (
+            any(n.user_id == user.pk and n.skipped for n in rows) and (today - day).days < dayquestion.REVEAL_DAYS),
     }
 
 

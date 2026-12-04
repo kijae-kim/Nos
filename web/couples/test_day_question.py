@@ -399,3 +399,27 @@ class PopupNoteTests(DayQuestionMixin, TestCase):
             self.client.post(reverse("day_note", args=[d]), {"text": "글", "from": "calendar"})
         self.event(self.D)
         self.assertEqual(pick_card(self.couple, self.b, TODAY).day, self.D)
+
+
+class ReviewFixTests(DayQuestionMixin, TestCase):
+    def test_passed_over_day_not_asked_after_answer(self):
+        self.event(date(2026, 12, 2))
+        self.event(date(2026, 12, 3))
+        card = pick_card(self.couple, self.a, TODAY)
+        save_note(self.couple, self.a, card.day, TODAY, "좋았어요", skip=False)
+        self.assertIsNone(pick_card(self.couple, self.a, TODAY))
+        self.assertIsNone(pick_card(self.couple, self.a, date(2026, 12, 5)))
+
+    def test_newer_day_still_asked_after_answer(self):
+        self.event(date(2026, 12, 2))
+        card = pick_card(self.couple, self.a, TODAY)
+        save_note(self.couple, self.a, card.day, TODAY, "좋았어요", skip=False)
+        self.event(date(2026, 12, 5))
+        self.assertEqual(pick_card(self.couple, self.a, date(2026, 12, 6)).day, date(2026, 12, 5))
+
+    def test_no_writing_over_skip_before_day4(self):
+        self.note(date(2026, 12, 3), self.a, text="")
+        with self.assertRaises(ValueError):
+            save_note(self.couple, self.a, date(2026, 12, 3), TODAY, "엿보고 쓰기", skip=False)
+        n = save_note(self.couple, self.a, date(2026, 12, 3), date(2026, 12, 7), "나중에 쓰기", skip=False)
+        self.assertEqual(n.text, "나중에 쓰기")

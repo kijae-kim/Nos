@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from django.db.models import F
+from django.utils import timezone
 
 from .days import date_days, photos_between
 from .models import DayNote, Event
@@ -116,6 +117,11 @@ def pick_card(couple, user, today):
     spans = outing_spans(couple, start, end)
     mine = set(DayNote.objects.filter(couple=couple, user=user, date__range=(start, end)).values_list("date", flat=True))
     candidates = [d for d in spans if d not in mine]
+    # 고르지 않은 날은 지나간다: 마지막 카드가 처음 뜬 날보다 앞선 날은 그때 이미 후보였으니 다시 묻지 않는다
+    last = DayNote.objects.filter(couple=couple, user=user, asked=True).order_by("-created_at").first()
+    if last:
+        shown_on = timezone.localtime(last.created_at).date()
+        candidates = [d for d in candidates if d >= shown_on]
     if not candidates:
         return None
     # 한 주 두 번: 질문 날짜가 속한 주에 이미 물은 날짜(누구에게든)가 둘이면 그 주의 다른 날은 묻지 않는다
@@ -172,6 +178,9 @@ def save_note(couple, user, day, today, text, skip):
         raise ValueError("한 줄을 적어 주세요.")
     if len(text) > MAX_TEXT:
         raise ValueError(f"{MAX_TEXT}자까지 쓸 수 있어요.")
+    if note is not None and note.skipped and (today - day).days < REVEAL_DAYS:
+        # 건너뛰면 상대 답이 열리니, 열린 답을 보고 나서 쓰는 일은 4일째(누구에게나 열릴 때)부터
+        raise ValueError("건너뛴 날은 4일째부터 남길 수 있어요.")
     if note is None:
         # 캘린더에서 직접 쓰는 한 줄: 앱이 먼저 묻지 않았으니 asked=False (한 주 두 번 셈에서 빠진다)
         other = DayNote.objects.filter(couple=couple, date=day).exclude(user=user).first()
