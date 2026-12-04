@@ -166,6 +166,33 @@ class Event(models.Model):
         return [l for l in self.labels.all() if l.kind == Label.TAG]
 
 
+class DayNote(models.Model):
+    """그날 한 줄 (다음 날 질문, couples/dayquestion.py). 한 사람이 한 날짜에 받은 질문과 답.
+    text: None = 물었지만 아직 답이 없음, "" = 건너뜀, 글 = 답."""
+
+    couple = models.ForeignKey(Couple, on_delete=models.CASCADE, related_name="day_notes")
+    date = models.DateField("날짜")
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="day_notes")
+    question = models.CharField("질문", max_length=200)
+    text = models.CharField("한 줄", max_length=200, null=True, blank=True)
+    # 앱이 먼저 물었는지 (홈 카드). 캘린더에서 직접 쓴 것은 False — 한 주 두 번 셈에서 뺀다
+    asked = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["date", "created_at"]
+        constraints = [models.UniqueConstraint(fields=["couple", "date", "user"], name="uniq_daynote")]
+
+    @property
+    def answered(self):
+        return bool(self.text)
+
+    @property
+    def skipped(self):
+        return self.text == ""
+
+
 class Taste(models.Model):
     CATEGORIES = ["음악", "영화", "영상", "책", "장소"]
     PLACE = "장소"  # 기록(지도)에 보이는 장소 글. 나머지는 순간
