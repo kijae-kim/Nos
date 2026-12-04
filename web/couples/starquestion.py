@@ -145,3 +145,50 @@ def pick_card(couple, user, today):
     note, _ = StarNote.objects.get_or_create(couple=couple, user=user, question_id=qid, round=rnd,
                                              defaults={"asked_on": today})
     return _card(note, partner)
+
+
+# ---------- 답하기 · 간직하기 · 함께 열기 ----------
+
+MAX_TEXT = 200
+
+
+def is_open(note, today):
+    """홈 카드가 아직 놓여 있는지: 답·건너뛰기 전이고 처음 뜬 날 포함 3일 안."""
+    return note.text is None and 0 <= (today - note.asked_on).days < LIFE
+
+
+def visible_partner(note, today):
+    """함께 열기: 상대 답은 내가 남기거나 건너뛴 뒤, 또는 처음 뜬 날(둘 중 이른 날)부터 4일째에 보인다."""
+    partner_note = (StarNote.objects.filter(couple=note.couple_id, question_id=note.question_id, round=note.round)
+                    .exclude(user=note.user_id).select_related("user").first())
+    if not partner_note or not partner_note.answered:
+        return None
+    first = min(note.asked_on, partner_note.asked_on)
+    if note.text is not None or (today - first).days >= REVEAL_DAYS - 1:
+        return partner_note
+    return None
+
+
+def save(note, today, text, skip):
+    """열린 카드에서 한 번만 답하거나 건너뛴다. 잘못된 입력은 ValueError(화면에 보일 문구).
+    고치기는 없다: 건너뛰면 상대 답이 열리니, 열린 답을 보고 나서 쓰는 길을 막는다."""
+    if not is_open(note, today):
+        raise ValueError("이미 지나간 질문이에요.")
+    if skip:
+        note.text = ""
+    else:
+        text = (text or "").strip()
+        if not text:
+            raise ValueError("한 줄을 적어 주세요.")
+        if len(text) > MAX_TEXT:
+            raise ValueError(f"{MAX_TEXT}자까지 쓸 수 있어요.")
+        note.text = text
+    note.save(update_fields=["text", "updated_at"])
+    return note
+
+
+def toggle_keep(note):
+    """간직하기를 켜고 끈다. 답과 상관없이 언제든 (카드 기간이 지나도)."""
+    note.kept = not note.kept
+    note.save(update_fields=["kept", "updated_at"])
+    return note.kept

@@ -25,12 +25,12 @@ from anniversaries import services as anniversary_services
 from memos.board import MEMO_CATEGORY, board_url as memo_board_url
 from memos.models import Memo
 
-from . import dayquestion, ics, linkpreview, places, placesearch, quickparse, quota, recap as recaps, services
+from . import dayquestion, ics, starquestion, linkpreview, places, placesearch, quickparse, quota, recap as recaps, services
 from .storage import MAX_IMAGE_BYTES, delete_file
 from .forms import (
     AlbumForm, CreateForm, EventForm, JoinForm, LabelForm, MomentForm, QuickEventForm, PhotoForm, PlaceForm, ProfileForm, TasteCommentForm, WishListForm, WishPlaceForm,
 )
-from .models import Album, CalendarFeed, Couple, DayCover, DayNote, Event, Label, Photo, RegionMark, Taste, TasteComment, TasteLike, WishList, WishPlace
+from .models import Album, CalendarFeed, Couple, DayCover, DayNote, Event, StarNote, Label, Photo, RegionMark, Taste, TasteComment, TasteLike, WishList, WishPlace
 
 
 def _render_connect(request, create_form=None, join_form=None):
@@ -605,6 +605,40 @@ def day_note(request, day):
     if source == "calendar":
         return JsonResponse({"ok": True, "popup": reverse("day_popup", args=[the_day.isoformat()])})
     return redirect("home")
+
+
+@login_required
+@require_POST
+def star_note(request, pk):
+    """별의 질문 답하기·건너뛰기 (홈 카드). 판단은 couples/starquestion.py."""
+    note = get_object_or_404(StarNote, pk=pk, user=request.user)
+    today = timezone.localdate()
+    skip = request.POST.get("skip") == "1"
+    try:
+        starquestion.save(note, today, request.POST.get("text"), skip)
+    except ValueError as e:
+        return JsonResponse({"ok": False, "error": str(e)}, status=400)
+    if request.POST.get("from") != "home":
+        return redirect("home")
+    if skip:
+        return HttpResponse(status=204)
+    partner = request.user.partner
+    return render(request, "couples/_star_note_result.html", {
+        "note": note, "partner": partner, "partner_note": starquestion.visible_partner(note, today),
+        "text": starquestion.fill(note.question.text, partner.display_name if partner else ""),
+    })
+
+
+@login_required
+@require_POST
+def star_keep(request, pk):
+    """별의 질문 문구 간직하기를 켜고 끈다. JS 없는 폼은 next 로 돌아간다."""
+    note = get_object_or_404(StarNote, pk=pk, user=request.user)
+    kept = starquestion.toggle_keep(note)
+    nxt = request.POST.get("next")
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(nxt)
+    return JsonResponse({"kept": kept})
 
 
 @login_required

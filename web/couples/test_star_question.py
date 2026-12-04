@@ -239,3 +239,93 @@ class PickTests(StarMixin, TestCase):
         card = self.pick(self.a, M)
         self.assertIn("바다가", card.text)
         self.assertNotIn("{상대}", card.text)
+
+
+# ---------- Task 4: 답하기 · 건너뛰기 · 간직하기 · 함께 열기 ----------
+from unittest.mock import patch  # noqa: E402
+
+from django.urls import reverse  # noqa: E402
+
+
+class WriteTests(StarMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.mine = self.note(self.a, 7, M)
+        self.theirs = self.note(self.b, 7, M)
+        self.client.force_login(self.a)
+        self.today(M)
+
+    def today(self, day):
+        p = patch("couples.views.timezone.localdate", return_value=day)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def post(self, note, **data):
+        return self.client.post(reverse("star_note", args=[note.pk]), {"from": "home", **data})
+
+    def test_answer_then_result_shows_partner_if_answered(self):
+        r = self.post(self.mine, text="  좋아  ")
+        self.assertContains(r, "좋아")
+        self.assertContains(r, "바다가 쓰면 함께 열려요")
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.text, "좋아")
+        self.theirs.text = "바다답"
+        self.theirs.save()
+        other = self.note(self.a, 8, M)
+        self.note(self.b, 8, M, text="바다둘")
+        self.assertContains(self.post(other, text="둘"), "바다둘")
+
+    def test_skip_returns_204_and_card_gone(self):
+        from .starquestion import pick_card
+        self.assertEqual(self.post(self.mine, skip="1").status_code, 204)
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.text, "")
+        self.assertIsNone(pick_card(self.couple, self.a, M))
+
+    def test_skip_then_write_blocked(self):
+        self.post(self.mine, skip="1")
+        r = self.post(self.mine, text="엿보고 쓰기")
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()["error"], "이미 지나간 질문이에요.")
+
+    def test_expired_card_cannot_be_answered(self):
+        old = self.note(self.a, 9, M - timedelta(days=3))
+        self.assertEqual(self.post(old, text="늦은 답").status_code, 400)
+
+    def test_other_users_note_404(self):
+        self.assertEqual(self.post(self.theirs, text="남의 것").status_code, 404)
+        self.assertEqual(self.client.post(reverse("star_keep", args=[self.theirs.pk])).status_code, 404)
+
+    def test_keep_toggles_and_does_not_close_card(self):
+        from .starquestion import pick_card
+        url = reverse("star_keep", args=[self.mine.pk])
+        self.assertEqual(self.client.post(url).json(), {"kept": True})
+        self.assertEqual(pick_card(self.couple, self.a, M).note, self.mine)
+        self.assertEqual(self.client.post(url).json(), {"kept": False})
+
+    def test_keep_only_is_not_counted_as_untouched(self):
+        from .starquestion import quiet, toggle_keep
+        for i, qid in enumerate((1, 2, 3)):
+            self.note(self.a, qid, M - timedelta(days=7 * (3 - i)))
+        nxt = M + timedelta(weeks=1)
+        self.assertTrue(quiet(self.couple, nxt))
+        toggle_keep(self.mine)
+        from .models import StarNote
+        toggle_keep(StarNote.objects.get(user=self.a, question_id=1))
+        self.assertFalse(quiet(self.couple, nxt))
+
+    def test_reveal_on_day_four(self):
+        from .starquestion import visible_partner
+        self.theirs.text = "바다답"
+        self.theirs.save()
+        self.assertIsNone(visible_partner(self.mine, M + timedelta(days=2)))
+        self.assertEqual(visible_partner(self.mine, M + timedelta(days=3)), self.theirs)
+        self.mine.text = ""
+        self.mine.save()
+        self.assertEqual(visible_partner(self.mine, M), self.theirs)
+
+    def test_bad_text_400(self):
+        r = self.post(self.mine, text="   ")
+        self.assertEqual((r.status_code, r.json()["error"]), (400, "한 줄을 적어 주세요."))
+        r = self.post(self.mine, text="가" * 201)
+        self.assertEqual((r.status_code, r.json()["error"]), (400, "200자까지 쓸 수 있어요."))
