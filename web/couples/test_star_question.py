@@ -378,3 +378,58 @@ class HomeStarTests(StarMixin, TestCase):
         html = self.home(M)
         self.assertIn("바다가 남겼어요. 쓰면 함께 열려요.", html)
         self.assertNotIn("비밀", html)
+
+
+# ---------- Task 6: 우리 › 별의 질문 ----------
+class StarListTests(StarMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.a)
+        p = patch("couples.views.timezone.localdate", return_value=M)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def page(self):
+        return self.client.get(reverse("stars")).content.decode()
+
+    def test_us_links_to_stars(self):
+        self.assertContains(self.client.get(reverse("us")), reverse("stars"))
+
+    def test_empty_list(self):
+        self.assertIn("아직 받은 별의 질문이 없어요", self.page())
+
+    def test_list_shows_kept_with_keeper_name(self):
+        from .star_questions import BY_ID
+        self.note(self.a, 12, M - timedelta(days=7), text="답", kept=True)
+        self.note(self.b, 12, M - timedelta(days=7), kept=True)
+        html = self.page()
+        self.assertIn("우리가 모은 문장", html)
+        self.assertIn(BY_ID[12].text[:10], html)
+        self.assertIn("하늘", html)
+        self.assertIn("바다", html)
+
+    def test_list_hides_unrevealed_partner_answer(self):
+        self.note(self.a, 7, M)
+        self.note(self.b, 7, M, text="비밀")
+        html = self.page()
+        self.assertNotIn("비밀", html)
+        self.assertIn("아직 열리지 않았어요", html)
+        self.note(self.a, 8, M - timedelta(days=3))
+        self.note(self.b, 8, M - timedelta(days=3), text="열린답")
+        self.assertIn("열린답", self.page())
+
+    def test_list_keep_form_without_js_redirects_back(self):
+        n = self.note(self.a, 7, M - timedelta(days=7))
+        r = self.client.post(reverse("star_keep", args=[n.pk]), {"next": reverse("stars")})
+        self.assertRedirects(r, reverse("stars"))
+        n.refresh_from_db()
+        self.assertTrue(n.kept)
+        self.assertIn(reverse("star_keep", args=[n.pk]), self.page())
+
+    def test_other_couple_rows_not_listed(self):
+        from .models import StarNote
+        from .star_questions import BY_ID
+        StarNote.objects.create(couple=self.other, user=self.c, question_id=13, asked_on=M, kept=True, text="남의답")
+        html = self.page()
+        self.assertNotIn("남의답", html)
+        self.assertNotIn(BY_ID[13].text[:10], html)

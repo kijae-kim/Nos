@@ -611,6 +611,15 @@ def day_note(request, day):
 
 
 @login_required
+def star_list(request):
+    """우리 › 별의 질문: 우리가 모은 문장(간직한 질문)과 지난 질문, 열린 두 사람의 답."""
+    entries = starquestion.history(request.user.couple, request.user, timezone.localdate())
+    return render(request, "couples/stars.html", {
+        "entries": entries, "kept": [e for e in entries if e.keepers], "partner": request.user.partner,
+    })
+
+
+@login_required
 @require_POST
 def star_note(request, pk):
     """별의 질문 답하기·건너뛰기 (홈 카드). 판단은 couples/starquestion.py."""

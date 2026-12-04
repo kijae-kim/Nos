@@ -192,3 +192,42 @@ def toggle_keep(note):
     note.kept = not note.kept
     note.save(update_fields=["kept", "updated_at"])
     return note.kept
+
+
+# ---------- 다시 보기 (우리 › 별의 질문) ----------
+
+@dataclass
+class StarEntry:
+    question: object
+    text: str
+    asked_on: object
+    mine: StarNote | None
+    theirs: StarNote | None  # 열린 상대 답만 (아니면 None)
+    waiting: bool  # 상대가 남겼지만 아직 열리지 않음
+    keepers: list
+
+
+def history(couple, user, today):
+    """커플이 받은 별의 질문을 (질문, 회차)로 묶어 처음 뜬 날 최근순으로. 상대 답은 함께 열기 규칙대로만 담는다."""
+    partner = user.partner
+    name = partner.display_name if partner else ""
+    groups = {}
+    for n in StarNote.objects.filter(couple=couple).select_related("user").order_by("asked_on", "pk"):
+        groups.setdefault((n.question_id, n.round), []).append(n)
+    entries = []
+    for (qid, _), notes in groups.items():
+        q = BY_ID.get(qid)
+        if q is None:
+            continue
+        mine = next((n for n in notes if n.user_id == user.pk), None)
+        other = next((n for n in notes if n.user_id != user.pk), None)
+        first = min(n.asked_on for n in notes)
+        opened = (mine is not None and mine.text is not None) or (today - first).days >= REVEAL_DAYS - 1
+        shown = other if other and other.answered and opened else None
+        entries.append(StarEntry(
+            question=q, text=fill(q.text, name), asked_on=first, mine=mine, theirs=shown,
+            waiting=bool(other and other.answered and not shown),
+            keepers=[n.user for n in notes if n.kept],
+        ))
+    entries.sort(key=lambda e: e.asked_on, reverse=True)
+    return entries

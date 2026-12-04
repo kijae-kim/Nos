@@ -1535,3 +1535,11 @@ svg.i.star-card-mark { width: 16px; height: 16px; fill: currentColor; }
 @media (prefers-reduced-motion: reduce) {
   [data-theme="journey"] .star-card svg.star-card-mark { animation: none; }
 }
+.star-kept { display: grid; gap: 14px; }
+.star-kept li + li { padding-top: 14px; border-top: 1px solid var(--track); }
+.star-line { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.5; word-break: keep-all; }
+.star-meta { font-size: 12px; color: var(--muted); }
+.star-history { display: grid; gap: 12px; }
+.star-history > li { display: grid; gap: 8px; }
+.star-wait { color: var(--muted); }
+.star-keep-form { display: flex; justify-content: flex-end; }
