@@ -304,3 +304,55 @@ class DayNotePostTests(DayQuestionMixin, TestCase):
         mine.refresh_from_db()
         self.assertEqual(mine.text, "원래 글")
         self.assertEqual(DayNote.objects.get(user=self.c).couple, self.other)
+
+
+@patch("couples.views.timezone.localdate", return_value=TODAY)
+class HomeCardTests(DayQuestionMixin, TestCase):
+    D = date(2026, 12, 3)
+
+    def home(self):
+        self.client.force_login(self.a)
+        return self.client.get(reverse("home")).content.decode()
+
+    def answer(self, text):
+        self.client.force_login(self.a)
+        return self.client.post(reverse("day_note", args=["2026-12-03"]), {"text": text, "from": "home"}).content.decode()
+
+    def test_home_shows_card(self, _):
+        self.event(self.D, place="성수")
+        html = self.home()
+        self.assertIn("어제 성수에서", html)
+        self.assertIn("data-day-card", html)
+        self.assertIn("건너뛰기", html)
+        self.assertIn("한 단어도 괜찮아요", html)
+
+    def test_home_partner_left_line(self, _):
+        self.event(self.D)
+        self.note(self.D, self.b, text="비밀")
+        html = self.home()
+        self.assertIn("바다가 남겼어요. 쓰면 함께 열려요.", html)
+        self.assertNotIn("비밀", html)
+
+    def test_home_no_card_without_date(self, _):
+        self.assertNotIn("data-day-card", self.home())
+
+    def test_result_fragment_waiting(self, _):
+        self.event(self.D)
+        self.home()
+        self.assertIn("남겼어요. 바다가 쓰면 함께 열려요.", self.answer("회전초밥"))
+
+    def test_result_fragment_both(self, _):
+        self.event(self.D)
+        self.home()
+        self.note(self.D, self.b, text="비밀")
+        html = self.answer("회전초밥")
+        self.assertIn("비밀", html)
+        self.assertIn("회전초밥", html)
+
+    def test_result_gone_next_load(self, _):
+        self.event(self.D)
+        self.home()
+        self.answer("회전초밥")
+        html = self.home()
+        self.assertNotIn("data-day-card", html)
+        self.assertNotIn("함께 열려요", html)

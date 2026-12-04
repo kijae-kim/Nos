@@ -1491,3 +1491,17 @@ html[data-mode="dark"] .recap-rank li, html[data-mode="dark"] .recap-done, html[
   .recap.paged .recap-scene.on { animation: none; }
   .recap-bars li { transition: none; }
 }
+
+/* ---------- 다음 날 질문 (홈 카드, 캘린더 팝업의 그날 한 줄) ---------- */
+.day-card { margin-top: 14px; }
+.day-card-q { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); line-height: 1.4; }
+.day-card-hint { font-size: 13px; color: var(--muted); }
+.day-card-mine { font-size: 15px; color: var(--text); }
+.day-card-actions { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+.day-card-actions .btn { width: auto; height: 44px; padding: 0 22px; }
+.day-card-skip { color: var(--muted); padding: 10px 4px; }
+.day-notes-list { display: grid; gap: 10px; }
+.day-notes-list li { display: grid; gap: 4px; }
+.day-notes-list .who { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.day-notes-list .who .av { width: 20px; height: 20px; }
+.day-notes-list p { font-size: 15px; color: var(--text); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }

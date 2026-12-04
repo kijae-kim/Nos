@@ -149,6 +149,7 @@ def home(request):
             "today_events": today_events,
             "next_event": next_event,
             "recent_news": _recent_news(couple, user, partner),
+            "day_card": dayquestion.pick_card(couple, user, today),
             "recap_card": recaps.current_card(couple, today),
         },
     )

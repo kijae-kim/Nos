@@ -1,0 +1,13 @@
+{% load people %}
+{# 데이트 다음 날 홈 질문 카드 (couples/dayquestion.py pick_card). 남기면 결과 조각으로 바뀐다 (static/js/day-card.js) #}
+<form class="day-card card" method="post" action="{% url 'day_note' day_card.day|date:'Y-m-d' %}" data-day-card>
+  {% csrf_token %}
+  <input type="hidden" name="from" value="home">
+  <h2 class="day-card-q">{{ day_card.question }}</h2>
+  <input type="text" name="text" maxlength="200" placeholder="한 단어도 괜찮아요" aria-label="한 줄 남기기" autocomplete="off">
+  {% if day_card.partner_answered %}<p class="day-card-hint">{{ partner.display_name|subject }} 남겼어요. 쓰면 함께 열려요.</p>{% endif %}
+  <div class="day-card-actions">
+    <button type="submit" name="skip" value="1" class="link-btn day-card-skip" formnovalidate>건너뛰기</button>
+    <button type="submit" class="btn primary">남기기</button>
+  </div>
+</form>

@@ -1,5 +1,5 @@
 {% extends "layout_app.html" %}
-{% load people %}
+{% load people static %}
 {% block content %}
 <header class="row-between home-head">
   <a class="home-brand" href="{% url 'home' %}" aria-label="{{ APP_NAME }} 홈">{% include "_logo.html" %}{{ APP_NAME }}</a>
@@ -36,6 +36,7 @@
   </article>
 </div>
 
+{% if day_card %}{% include "couples/_day_card.html" %}{% endif %}
 {% if recap_card %}{% include "couples/_recap_card.html" %}{% endif %}
 
 <section class="section">
@@ -89,3 +90,4 @@
   {% endif %}
 </section>
 {% endblock %}
+{% block extra_body %}<script src="{% static 'js/day-card.js' %}" defer></script>{% endblock %}
