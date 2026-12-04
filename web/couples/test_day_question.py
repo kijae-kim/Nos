@@ -356,3 +356,46 @@ class HomeCardTests(DayQuestionMixin, TestCase):
         html = self.home()
         self.assertNotIn("data-day-card", html)
         self.assertNotIn("함께 열려요", html)
+
+
+@patch("couples.views.timezone.localdate", return_value=TODAY)
+class PopupNoteTests(DayQuestionMixin, TestCase):
+    D = date(2026, 12, 3)
+
+    def popup(self, day, user=None):
+        self.client.force_login(user or self.a)
+        return self.client.get(reverse("day_popup", args=[day.isoformat()])).content.decode()
+
+    def test_popup_past_day_has_write_form(self, _):
+        html = self.popup(date(2026, 11, 20))
+        self.assertIn("이날 한 줄 남기기", html)
+        self.assertIn("data-note-form", html)
+
+    def test_popup_today_no_form(self, _):
+        self.assertNotIn("data-note-form", self.popup(TODAY))
+
+    def test_popup_hides_partner_before_reveal(self, _):
+        self.note(self.D, self.b, text="비밀", question="어제 성수에서 제일 웃겼던 일은?")
+        html = self.popup(self.D)
+        self.assertNotIn("비밀", html)
+        self.assertIn("바다가 남겼어요. 쓰면 함께 열려요.", html)
+        self.assertIn("어제 성수에서 제일 웃겼던 일은?", html)
+
+    def test_popup_shows_both_after_answer(self, _):
+        self.note(self.D, self.a, text="회전초밥")
+        self.note(self.D, self.b, text="비밀")
+        html = self.popup(self.D)
+        self.assertIn("비밀", html)
+        self.assertIn("고치기", html)
+        self.assertIn('value="회전초밥"', html)
+
+    def test_popup_day4_reveal(self, _):
+        self.note(date(2026, 11, 30), self.b, text="비밀")
+        self.assertIn("비밀", self.popup(date(2026, 11, 30)))
+
+    def test_calendar_note_not_in_week_cap(self, _):
+        self.client.force_login(self.a)
+        for d in ("2026-12-01", "2026-12-02"):
+            self.client.post(reverse("day_note", args=[d]), {"text": "글", "from": "calendar"})
+        self.event(self.D)
+        self.assertEqual(pick_card(self.couple, self.b, TODAY).day, self.D)

@@ -30,7 +30,7 @@ from .storage import MAX_IMAGE_BYTES, delete_file
 from .forms import (
     AlbumForm, CreateForm, EventForm, JoinForm, LabelForm, MomentForm, QuickEventForm, PhotoForm, PlaceForm, ProfileForm, TasteCommentForm, WishListForm, WishPlaceForm,
 )
-from .models import Album, CalendarFeed, Couple, DayCover, Event, Label, Photo, RegionMark, Taste, TasteComment, TasteLike, WishList, WishPlace
+from .models import Album, CalendarFeed, Couple, DayCover, DayNote, Event, Label, Photo, RegionMark, Taste, TasteComment, TasteLike, WishList, WishPlace
 
 
 def _render_connect(request, create_form=None, join_form=None):
@@ -549,10 +549,27 @@ def day_popup(request, day):
     res = render(request, "couples/_day_popup.html", {
         "day": the_day, "events": events, "form": form, "labels": couple.labels.all(),
         "full_url": f"{reverse('event_create')}?date={the_day:%Y-%m-%d}",
+        **_day_notes_context(request.user, couple, the_day),
     })
     if request.method == "POST":
         res.status_code = 400
     return res
+
+
+def _day_notes_context(user, couple, day):
+    """날짜 팝업의 그날 한 줄: 질문, 열린 답, 상대가 남겼지만 아직 닫힌 답이 있는지, 쓸 수 있는지."""
+    today = timezone.localdate()
+    rows = list(DayNote.objects.filter(couple=couple, date=day))
+    visible = dayquestion.visible_notes(couple, user, day, today)
+    shown = {n.pk for n in visible}
+    return {
+        "note_question": rows[0].question if rows else "",
+        "opened_notes": [n for n in visible if n.answered],
+        "partner_waiting": any(n.user_id != user.pk and n.answered and n.pk not in shown for n in rows),
+        "my_note": next((n for n in rows if n.user_id == user.pk), None),
+        "partner": user.partner,
+        "can_write": day < today,
+    }
 
 
 @login_required

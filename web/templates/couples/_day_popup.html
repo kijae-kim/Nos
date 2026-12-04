@@ -11,6 +11,7 @@
   {% else %}
     <p class="empty-line">이 날은 아직 일정이 없어요</p>
   {% endif %}
+  {% include "couples/_day_notes.html" %}
   <form method="post" action="{% url 'day_popup' day|date:'Y-m-d' %}" class="day-popup-form" data-popup-form>
     {% csrf_token %}
     {% for e in form.non_field_errors %}<p class="error">{{ e }}</p>{% endfor %}

@@ -1505,3 +1505,10 @@ html[data-mode="dark"] .recap-rank li, html[data-mode="dark"] .recap-done, html[
 .day-notes-list .who { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .day-notes-list .who .av { width: 20px; height: 20px; }
 .day-notes-list p { font-size: 15px; color: var(--text); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.day-notes { display: grid; gap: 10px; padding: 14px 16px; border-radius: 18px; background: var(--tile); }
+.day-notes .day-card-q { font-size: 15px; }
+.day-notes-form { display: grid; gap: 6px; }
+.day-notes-form label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.day-notes-row { display: flex; gap: 8px; }
+.day-notes-row input { flex: 1; min-width: 0; }
+.day-notes-row .btn { width: auto; flex: none; padding: 0 18px; height: auto; }
