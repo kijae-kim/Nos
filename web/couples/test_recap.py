@@ -7,7 +7,8 @@ from django.utils import timezone
 from accounts.models import User
 
 from .days import date_days, outings
-from .models import Couple, Event, Photo
+from .models import Couple, DayCover, Event, Photo, Taste
+from .recap import available, build, current_card, period_for
 
 S, E = date(2026, 9, 1), date(2026, 11, 30)
 
@@ -34,6 +35,28 @@ class RecapDataMixin:
             Photo.objects.filter(pk=p.pk).update(created_at=created)
             p.refresh_from_db()
         return p
+
+    def taste(self, category, title, created, couple=None):
+        t = Taste.objects.create(couple=couple or self.couple, author=self.a, category=category, title=title)
+        tz = timezone.get_current_timezone()
+        Taste.objects.filter(pk=t.pk).update(created_at=datetime(created.year, created.month, created.day, 12, tzinfo=tz))
+        t.refresh_from_db()
+        return t
+
+    def autumn_data(self):
+        """가을 2026: 데이트한 날 9/12, 10/3, 10/4, 11/15."""
+        self.cafe = self.taste(Taste.PLACE, "성수 카페", date(2026, 10, 3))
+        self.event(date(2026, 9, 12), place="성수", title="전시")
+        self.event(date(2026, 10, 3), place=" 성수 ")
+        self.event(date(2026, 10, 4), place="연남")
+        self.event(date(2026, 11, 15))
+        self.p1 = self.photo(date(2026, 10, 3), place=self.cafe)
+        self.p2 = self.photo(date(2026, 10, 3))
+        self.photo(date(2026, 11, 15))
+        self.taste("음악", "노래1", date(2026, 9, 20))
+        self.taste("음악", "노래2", date(2026, 10, 20))
+        self.taste("영화", "영화1", date(2026, 11, 1))
+        self.taste("책", "책1", date(2026, 8, 10))
 
 
 class DateDaysTests(RecapDataMixin, TestCase):
@@ -62,3 +85,79 @@ class DateDaysTests(RecapDataMixin, TestCase):
         self.event(date(2026, 9, 5), couple=self.other, user=self.c)
         self.photo(date(2026, 9, 7), couple=self.other, user=self.c)
         self.assertEqual(date_days(self.couple, S, E), set())
+
+
+class PeriodTests(TestCase):
+    def test_seasons(self):
+        p = period_for("autumn", 2026)
+        self.assertEqual((p.start, p.end, p.opens_on, p.title, p.name),
+                         (date(2026, 9, 1), date(2026, 11, 30), date(2026, 12, 1), "2026년 가을", "가을"))
+        self.assertEqual((period_for("spring", 2026).start, period_for("spring", 2026).opens_on), (date(2026, 3, 1), date(2026, 6, 1)))
+        self.assertEqual(period_for("summer", 2026).opens_on, date(2026, 9, 1))
+
+    def test_winter_crosses_year_and_leap_day(self):
+        self.assertEqual(period_for("winter", 2026).start, date(2026, 12, 1))
+        self.assertEqual(period_for("winter", 2026).end, date(2027, 2, 28))
+        self.assertEqual(period_for("winter", 2027).end, date(2028, 2, 29))
+        self.assertEqual(period_for("winter", 2026).opens_on, date(2027, 3, 1))
+
+    def test_year_opens_on_last_day(self):
+        p = period_for("year", 2026)
+        self.assertEqual((p.start, p.end, p.opens_on, p.title, p.name),
+                         (date(2026, 1, 1), date(2026, 12, 31), date(2026, 12, 31), "2026년", "한 해"))
+
+    def test_unknown_kind(self):
+        with self.assertRaises(ValueError):
+            period_for("monsoon", 2026)
+
+
+class RecapBuildTests(RecapDataMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.autumn_data()
+        self.period = period_for("autumn", 2026)
+
+    def test_none_before_open_and_with_too_few_days(self):
+        self.assertIsNone(build(self.couple, self.period, date(2026, 11, 30)))
+        self.event(date(2026, 10, 1), couple=self.other, user=self.c)
+        self.assertIsNone(build(self.other, self.period, date(2026, 12, 1)))
+
+    def test_counts(self):
+        r = build(self.couple, self.period, date(2026, 12, 1))
+        self.assertEqual((r.days, r.outings, r.photo_count), (4, 4, 3))
+        self.assertEqual(r.top_places[0], ("성수", 2))
+        self.assertIn(("성수 카페", 1), r.top_places)
+        self.assertIn(("연남", 1), r.top_places)
+        self.assertEqual(r.best_day, date(2026, 10, 3))
+        self.assertEqual(r.best_day_photo, self.p1)
+        self.assertEqual(r.new_place_count, 1)
+        self.assertEqual(r.new_places, [self.cafe])
+        self.assertEqual([(m[0], m[1]) for m in r.moments], [("영화", 1), ("음악", 2)])
+        self.assertEqual(r.season_counts, [])
+        self.assertIsNone(r.top_season)
+
+    def test_best_day_photo_prefers_day_cover(self):
+        DayCover.objects.create(couple=self.couple, date=date(2026, 10, 3), photo=self.p2)
+        self.assertEqual(build(self.couple, self.period, date(2026, 12, 1)).best_day_photo, self.p2)
+
+
+class RecapListTests(RecapDataMixin, TestCase):
+    def test_year_season_counts(self):
+        for d in (date(2026, 1, 10), date(2026, 4, 5), date(2026, 4, 6), date(2026, 10, 3)):
+            self.event(d)
+        r = build(self.couple, period_for("year", 2026), date(2026, 12, 31))
+        self.assertEqual(r.season_counts, [("봄", 2), ("여름", 0), ("가을", 1), ("겨울", 1)])
+        self.assertEqual(r.top_season, "봄")
+
+    def test_current_card_window(self):
+        self.autumn_data()
+        self.assertEqual(current_card(self.couple, date(2026, 12, 1)).kind, "autumn")
+        self.assertEqual(current_card(self.couple, date(2026, 12, 7)).kind, "autumn")
+        self.assertIsNone(current_card(self.couple, date(2026, 12, 8)))
+
+    def test_available_lists_opened_recaps_newest_first(self):
+        self.autumn_data()
+        self.event(date(2026, 4, 5))
+        self.event(date(2026, 4, 6))
+        self.assertEqual([(p.kind, p.year) for p in available(self.couple, date(2026, 12, 31))],
+                         [("year", 2026), ("autumn", 2026), ("spring", 2026)])
