@@ -120,3 +120,122 @@ class WhenTests(StarMixin, TestCase):
             self.note(self.b, qid, day)
         mate = M + timedelta(weeks=1) if week_index(M) % 2 == 0 else M - timedelta(weeks=1)
         self.assertEqual((star_day(self.couple, M) is None) + (star_day(self.couple, mate) is None), 1)
+
+
+# ---------- Task 3: 어떤 질문 · 카드 고르기 ----------
+from .star_questions import QUESTIONS as ALL_QUESTIONS  # noqa: E402
+
+
+class PickTests(StarMixin, TestCase):
+    def star_week(self, start=M, room=0):
+        """별의 날이 있고 그 뒤로 room 일이 같은 주에 남는 첫 월요일과 그 별의 날."""
+        from .starquestion import star_day
+        monday = start
+        while True:
+            d = star_day(self.couple, monday)
+            if d and d + timedelta(days=room) <= monday + timedelta(days=6):
+                return monday, d
+            monday += timedelta(weeks=1)
+
+    def pick(self, user, today):
+        from .starquestion import pick_card
+        return pick_card(self.couple, user, today)
+
+    def answer(self, card):
+        card.note.text = "답"
+        card.note.save()
+
+    def test_no_card_before_star_day_and_card_on_it(self):
+        monday, d = self.star_week()
+        if d > monday:
+            self.assertIsNone(self.pick(self.a, d - timedelta(days=1)))
+        card = self.pick(self.a, d)
+        self.assertEqual(card.note.asked_on, d)
+        self.assertEqual(card.note.round, 1)
+
+    def test_card_persists_three_days_then_gone(self):
+        monday, d = self.star_week()
+        card = self.pick(self.a, d)
+        for k in (1, 2):
+            self.assertEqual(self.pick(self.a, d + timedelta(days=k)).note, card.note)
+        later = self.pick(self.a, d + timedelta(days=3))
+        self.assertTrue(later is None or later.note != card.note)
+        card.note.refresh_from_db()
+        self.assertIsNone(card.note.text)
+
+    def test_one_per_week(self):
+        monday, d = self.star_week(room=1)
+        self.answer(self.pick(self.a, d))
+        self.assertIsNone(self.pick(self.a, d + timedelta(days=1)))
+
+    def test_missed_week_is_dropped(self):
+        from .models import StarNote
+        monday, d = self.star_week()
+        nxt, d2 = self.star_week(monday + timedelta(weeks=1))
+        card = self.pick(self.a, d2)
+        self.assertEqual(card.note.asked_on, d2)
+        self.assertEqual(StarNote.objects.filter(user=self.a).count(), 1)
+
+    def test_partner_gets_same_question_later(self):
+        monday, d = self.star_week(room=2)
+        ca = self.pick(self.a, d)
+        cb = self.pick(self.b, d + timedelta(days=2))
+        self.assertEqual((cb.note.question_id, cb.note.round), (ca.note.question_id, ca.note.round))
+        self.assertEqual(cb.partner_note, ca.note)
+
+    def test_card_crossing_week_blocks_new_one(self):
+        from .starquestion import star_day
+        old = self.note(self.a, 5, M - timedelta(days=1))  # 지난 일요일에 뜬 카드
+        self.assertEqual(self.pick(self.a, M).note, old)
+        self.assertEqual(self.pick(self.a, M + timedelta(days=1)).note, old)
+        today = max(star_day(self.couple, M), M + timedelta(days=2))
+        card = self.pick(self.a, today)
+        self.assertNotEqual(card.note, old)
+        self.assertEqual(card.note.asked_on, today)
+
+    def test_new_round_after_all_used(self):
+        for q in ALL_QUESTIONS:
+            self.note(self.a, q.id, M - timedelta(days=400), text="답")
+        monday, d = self.star_week()
+        card = self.pick(self.a, d)
+        self.assertEqual(card.note.round, 2)
+
+    def test_period_tag_preferred_and_wrong_period_excluded(self):
+        self.couple.start_date = timezone.localdate() - timedelta(days=400)
+        self.couple.save()
+        tagged = {q.id for q in ALL_QUESTIONS if q.period == "1to3"}
+        wrong = {q.id for q in ALL_QUESTIONS if q.period in ("lt1", "3plus")}
+        got, monday = [], M
+        for _ in range(len(tagged) + 6):
+            monday, d = self.star_week(monday)
+            card = self.pick(self.a, d)
+            got.append(card.note.question_id)
+            self.answer(card)
+            monday += timedelta(weeks=1)
+        self.assertEqual(set(got[:len(tagged)]), tagged)
+        self.assertFalse(set(got) & wrong)
+
+    def test_rare_couple_leans_on_us_and_partner(self):
+        from .star_questions import BY_ID
+        got, monday = [], M
+        for _ in range(30):
+            monday, d = self.star_week(monday)
+            card = self.pick(self.a, d)
+            got.append(BY_ID[card.note.question_id].branch)
+            self.answer(card)
+            monday += timedelta(weeks=1)
+        c = Counter(got)
+        self.assertLess(c["me"], c["us"])
+        self.assertLess(c["me"], c["partner"])
+
+    def test_no_partner_no_card(self):
+        from .starquestion import pick_card
+        for k in range(7):
+            self.assertIsNone(pick_card(self.other, self.c, M + timedelta(days=k)))
+
+    def test_text_fills_partner_name(self):
+        q = next(q for q in ALL_QUESTIONS if "{상대}가" in q.text)
+        self.note(self.a, q.id, M)
+        card = self.pick(self.a, M)
+        self.assertIn("바다가", card.text)
+        self.assertNotIn("{상대}", card.text)

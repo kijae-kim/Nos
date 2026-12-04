@@ -4,10 +4,14 @@
 '고정 무작위'는 random.Random(f"{커플 pk}:{키}") 로 만든다. 두 사람이 같은 값을 받고, 새로 고침해도 바뀌지 않는다.
 """
 import random
+from dataclasses import dataclass
 from datetime import timedelta
+
+from django.db.models import Max
 
 from .days import date_days
 from .models import StarNote
+from .star_questions import BY_ID, QUESTIONS, fill
 
 LIFE = 3  # 카드는 처음 뜬 날 포함 3일 동안 홈에 놓인다
 REVEAL_DAYS = 4  # 처음 뜬 날부터 4일째에는 남긴 답이 누구에게나 열린다
@@ -55,3 +59,89 @@ def star_day(couple, monday):
         if week % 2 != _rng(couple, f"pair:{week // 2}").randrange(2):
             return None
     return monday + timedelta(days=_rng(couple, f"day:{monday.isoformat()}").randrange(7))
+
+
+# ---------- 어떤 질문을 내나 ----------
+
+BRANCH_WEIGHTS = {"rare": {"us": 2, "partner": 2, "me": 1}}  # 가끔 만나는 커플은 우리·상대를 더 자주
+EVEN = {"us": 1, "partner": 1, "me": 1}
+
+
+def period_of(days_together):
+    """연애 기간 표시: '' 모름, lt1 1년 미만, 1to3 1~3년, 3plus 3년 이상."""
+    if not days_together:
+        return ""
+    if days_together < 365:
+        return "lt1"
+    if days_together < 365 * 3:
+        return "1to3"
+    return "3plus"
+
+
+def choose(couple, monday, seg):
+    """(question_id, round). 이번 회차에 커플이 받지 않은 질문 가운데 시기가 맞는 것.
+    시기 표시가 맞는 질문을 먼저 내고, 다른 시기로 표시된 질문은 내지 않는다. 다 돌면 다음 회차."""
+    period = period_of(couple.days_together)
+    eligible = [q for q in QUESTIONS if q.period in ("", period)]
+    rnd = StarNote.objects.filter(couple=couple).aggregate(m=Max("round"))["m"] or 1
+    used = set(StarNote.objects.filter(couple=couple, round=rnd).values_list("question_id", flat=True))
+    avail = [q for q in eligible if q.id not in used]
+    if not avail:
+        rnd, avail = rnd + 1, eligible
+    pool = [q for q in avail if q.period] or avail
+    rng = _rng(couple, f"q:{monday.isoformat()}")
+    weights = BRANCH_WEIGHTS.get(seg, EVEN)
+    branches = sorted({q.branch for q in pool})
+    branch = rng.choices(branches, weights=[weights[b] for b in branches])[0]
+    return rng.choice([q for q in pool if q.branch == branch]).id, rnd
+
+
+@dataclass
+class StarCard:
+    note: StarNote
+    partner_note: StarNote | None
+    text: str
+
+    @property
+    def question(self):
+        return self.note.question
+
+    @property
+    def partner_answered(self):
+        return bool(self.partner_note and self.partner_note.answered)
+
+
+def _partner_row(note, partner):
+    return StarNote.objects.filter(couple=note.couple_id, user=partner, question_id=note.question_id,
+                                   round=note.round).first()
+
+
+def _card(note, partner):
+    return StarCard(note, _partner_row(note, partner), fill(BY_ID[note.question_id].text, partner.display_name))
+
+
+def pick_card(couple, user, today):
+    """홈에 띄울 별의 질문 카드, 없으면 None. 처음 뜨는 카드는 이때 StarNote 행을 만든다.
+    다음 날 카드가 떠 있는 날에는 부르지 않는다 (views.home)."""
+    partner = user.partner
+    if not partner:
+        return None
+    # 이미 뜬 카드: 답하거나 건너뛸 때까지 처음 뜬 날 포함 3일 동안 보인다 (주를 넘어가도)
+    open_note = (StarNote.objects.filter(couple=couple, user=user, text__isnull=True,
+                                         asked_on__range=(today - timedelta(days=LIFE - 1), today))
+                 .order_by("-asked_on", "-pk").first())
+    if open_note:
+        return _card(open_note, partner)
+    monday = _week(today)
+    sunday = monday + timedelta(days=6)
+    if StarNote.objects.filter(couple=couple, user=user, asked_on__range=(monday, sunday)).exists():
+        return None  # 이번 주 별의 질문은 이미 받았다
+    day = star_day(couple, monday)
+    if day is None or day > today:
+        return None
+    # 상대가 이번 주에 먼저 받았으면 같은 질문
+    theirs = StarNote.objects.filter(couple=couple, user=partner, asked_on__range=(monday, sunday)).order_by("asked_on").first()
+    qid, rnd = (theirs.question_id, theirs.round) if theirs else choose(couple, monday, segment(couple, monday))
+    note, _ = StarNote.objects.get_or_create(couple=couple, user=user, question_id=qid, round=rnd,
+                                             defaults={"asked_on": today})
+    return _card(note, partner)
