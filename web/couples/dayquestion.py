@@ -144,3 +144,40 @@ def pick_card(couple, user, today):
         couple=couple, date=day, user=user, defaults={"question": question, "asked": True},
     )
     return Card(day, note.question, note, partner_note)
+
+
+REVEAL_DAYS = 4  # 그 날짜로부터 4일째(카드 기간이 끝난 뒤)에는 남긴 답이 누구에게나 열린다
+MAX_TEXT = 200
+
+
+def visible_notes(couple, user, day, today):
+    """그날 나에게 보이는 행. 내 행은 늘, 상대 답은 내가 남기거나 건너뛴 뒤 또는 4일째부터."""
+    notes = list(DayNote.objects.filter(couple=couple, date=day).select_related("user"))
+    mine = next((n for n in notes if n.user_id == user.pk), None)
+    opened = (mine is not None and mine.text is not None) or (today - day).days >= REVEAL_DAYS
+    return [n for n in notes if n.user_id == user.pk or (opened and n.answered)]
+
+
+def save_note(couple, user, day, today, text, skip):
+    """한 줄 남기기·고치기·건너뛰기. 잘못된 입력은 ValueError(화면에 보일 문구)."""
+    note = DayNote.objects.filter(couple=couple, user=user, date=day).first()
+    if skip:
+        if not note or not note.asked or note.text is not None:
+            raise ValueError("건너뛸 수 없어요.")
+        note.text = ""
+        note.save(update_fields=["text", "updated_at"])
+        return note
+    text = (text or "").strip()
+    if not text:
+        raise ValueError("한 줄을 적어 주세요.")
+    if len(text) > MAX_TEXT:
+        raise ValueError(f"{MAX_TEXT}자까지 쓸 수 있어요.")
+    if note is None:
+        # 캘린더에서 직접 쓰는 한 줄: 앱이 먼저 묻지 않았으니 asked=False (한 주 두 번 셈에서 빠진다)
+        other = DayNote.objects.filter(couple=couple, date=day).exclude(user=user).first()
+        question = other.question if other else question_for(day, lead("그날", _place_word(couple, day, day)))
+        note, _ = DayNote.objects.get_or_create(couple=couple, user=user, date=day,
+                                                defaults={"question": question, "asked": False})
+    note.text = text
+    note.save(update_fields=["text", "updated_at"])
+    return note

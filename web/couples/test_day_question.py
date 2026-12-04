@@ -1,12 +1,14 @@
 """다음 날 질문 테스트 (docs/superpowers/plans/2026-12-04-day-question.md)."""
-from datetime import date
+from datetime import date, timedelta
+from unittest.mock import patch
 
 from django.db import IntegrityError, transaction
 from django.test import TestCase
+from django.urls import reverse
 
 from accounts.models import User
 
-from .dayquestion import QUESTIONS, lead, pick_card, question_for, subject, when_word
+from .dayquestion import QUESTIONS, lead, pick_card, question_for, save_note, subject, visible_notes, when_word
 from .models import Couple, DayNote, Event, Photo
 
 TODAY = date(2026, 12, 4)  # 금요일
@@ -195,3 +197,110 @@ class PickTests(DayQuestionMixin, TestCase):
         self.note(self.D1, self.c)
         self.event(self.D3)
         self.assertEqual(pick_card(self.couple, self.a, TODAY).day, self.D3)
+
+
+class RevealTests(DayQuestionMixin, TestCase):
+    D = date(2026, 12, 3)
+
+    def test_visible_only_mine_before_answer(self):
+        mine = self.note(self.D, self.a)
+        self.note(self.D, self.b, text="비밀")
+        self.assertEqual(visible_notes(self.couple, self.a, self.D, TODAY), [mine])
+
+    def test_visible_both_after_my_answer(self):
+        self.note(self.D, self.a, text="좋았어요")
+        theirs = self.note(self.D, self.b, text="비밀")
+        self.assertIn(theirs, visible_notes(self.couple, self.a, self.D, TODAY))
+
+    def test_visible_after_my_skip(self):
+        self.note(self.D, self.a, text="")
+        theirs = self.note(self.D, self.b, text="비밀")
+        self.assertIn(theirs, visible_notes(self.couple, self.a, self.D, TODAY))
+
+    def test_visible_day4_for_everyone(self):
+        theirs = self.note(self.D, self.b, text="비밀")
+        self.assertNotIn(theirs, visible_notes(self.couple, self.a, self.D, date(2026, 12, 6)))
+        self.assertIn(theirs, visible_notes(self.couple, self.a, self.D, date(2026, 12, 7)))
+
+    def test_partner_open_row_never_listed(self):
+        self.note(self.D, self.a, text="좋았어요")
+        self.note(self.D, self.b)
+        self.assertEqual(len(visible_notes(self.couple, self.a, self.D, TODAY)), 1)
+
+    def test_save_creates_calendar_note(self):
+        self.event(self.D, place="성수")
+        n = save_note(self.couple, self.a, self.D, TODAY, "좋았어요", skip=False)
+        self.assertFalse(n.asked)
+        self.assertEqual(n.question, q(self.D, "그날 성수에서"))
+        self.assertEqual(n.text, "좋았어요")
+
+    def test_save_reuses_partner_question(self):
+        self.note(self.D, self.b, question="바다 질문")
+        self.assertEqual(save_note(self.couple, self.a, self.D, TODAY, "글", skip=False).question, "바다 질문")
+
+    def test_skip_only_on_asked_open_row(self):
+        self.note(self.D, self.a, text="좋았어요")
+        with self.assertRaises(ValueError):
+            save_note(self.couple, self.a, self.D, TODAY, None, skip=True)
+        with self.assertRaises(ValueError):
+            save_note(self.couple, self.a, date(2026, 12, 2), TODAY, None, skip=True)
+
+    def test_edit_own_answer(self):
+        save_note(self.couple, self.a, self.D, TODAY, "처음", skip=False)
+        save_note(self.couple, self.a, self.D, TODAY, "  고친 글  ", skip=False)
+        self.assertEqual(DayNote.objects.get().text, "고친 글")
+
+
+@patch("couples.views.timezone.localdate", return_value=TODAY)
+class DayNotePostTests(DayQuestionMixin, TestCase):
+    D = date(2026, 12, 3)
+
+    def post(self, day, user=None, **data):
+        self.client.force_login(user or self.a)
+        return self.client.post(reverse("day_note", args=[day if isinstance(day, str) else day.isoformat()]), data)
+
+    def test_post_answer_home(self, _):
+        self.note(self.D, self.a)
+        res = self.post(self.D, text="회전초밥", **{"from": "home"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(DayNote.objects.get(user=self.a).text, "회전초밥")
+
+    def test_post_skip_home(self, _):
+        self.note(self.D, self.a)
+        res = self.post(self.D, skip="1", **{"from": "home"})
+        self.assertEqual(res.status_code, 204)
+        self.assertEqual(DayNote.objects.get(user=self.a).text, "")
+
+    def test_post_calendar_json(self, _):
+        res = self.post(self.D, text="좋았어요", **{"from": "calendar"})
+        self.assertEqual(res.json(), {"ok": True, "popup": reverse("day_popup", args=["2026-12-03"])})
+
+    def test_post_without_js_redirects_home(self, _):
+        res = self.post(self.D, text="좋았어요")
+        self.assertRedirects(res, reverse("home"), fetch_redirect_response=False)
+
+    def test_post_rejects_today_and_future(self, _):
+        for day in (TODAY, TODAY + timedelta(days=1)):
+            self.assertEqual(self.post(day, text="글").status_code, 400)
+        self.assertFalse(DayNote.objects.exists())
+
+    def test_post_rejects_blank_and_long(self, _):
+        self.assertEqual(self.post(self.D, text="   ").json()["error"], "한 줄을 적어 주세요.")
+        res = self.post(self.D, text="가" * 201)
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.json()["error"], "200자까지 쓸 수 있어요.")
+        self.assertFalse(DayNote.objects.exists())
+
+    def test_post_bad_date(self, _):
+        self.assertEqual(self.post("2026-13-01", text="글").status_code, 400)
+
+    def test_post_get_not_allowed(self, _):
+        self.client.force_login(self.a)
+        self.assertEqual(self.client.get(reverse("day_note", args=["2026-12-03"])).status_code, 405)
+
+    def test_post_other_couple_untouched(self, _):
+        mine = self.note(self.D, self.a, text="원래 글")
+        self.post(self.D, user=self.c, text="별의 글", **{"from": "calendar"})
+        mine.refresh_from_db()
+        self.assertEqual(mine.text, "원래 글")
+        self.assertEqual(DayNote.objects.get(user=self.c).couple, self.other)

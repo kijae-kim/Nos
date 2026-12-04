@@ -25,7 +25,7 @@ from anniversaries import services as anniversary_services
 from memos.board import MEMO_CATEGORY, board_url as memo_board_url
 from memos.models import Memo
 
-from . import ics, linkpreview, places, placesearch, quickparse, quota, recap as recaps, services
+from . import dayquestion, ics, linkpreview, places, placesearch, quickparse, quota, recap as recaps, services
 from .storage import MAX_IMAGE_BYTES, delete_file
 from .forms import (
     AlbumForm, CreateForm, EventForm, JoinForm, LabelForm, MomentForm, QuickEventForm, PhotoForm, PlaceForm, ProfileForm, TasteCommentForm, WishListForm, WishPlaceForm,
@@ -552,6 +552,39 @@ def day_popup(request, day):
     if request.method == "POST":
         res.status_code = 400
     return res
+
+
+@login_required
+@require_POST
+def day_note(request, day):
+    """그날 한 줄 남기기·건너뛰기 (홈 질문 카드, 캘린더 날짜 팝업). 판단은 couples/dayquestion.py."""
+    couple = request.user.couple
+    if not couple:
+        raise Http404
+    today = timezone.localdate()
+    try:
+        the_day = date.fromisoformat(day)
+    except ValueError:
+        return JsonResponse({"ok": False, "error": "날짜가 잘못됐어요."}, status=400)
+    if the_day >= today:
+        return JsonResponse({"ok": False, "error": "지난 날짜에만 남길 수 있어요."}, status=400)
+    skip = request.POST.get("skip") == "1"
+    try:
+        note = dayquestion.save_note(couple, request.user, the_day, today, request.POST.get("text"), skip)
+    except ValueError as e:
+        return JsonResponse({"ok": False, "error": str(e)}, status=400)
+    source = request.POST.get("from")
+    if source == "home":
+        if skip:
+            return HttpResponse(status=204)
+        partner = request.user.partner
+        partner_note = next((n for n in dayquestion.visible_notes(couple, request.user, the_day, today)
+                             if n.user_id != request.user.pk), None)
+        return render(request, "couples/_day_note_result.html",
+                      {"note": note, "partner_note": partner_note, "partner": partner})
+    if source == "calendar":
+        return JsonResponse({"ok": True, "popup": reverse("day_popup", args=[the_day.isoformat()])})
+    return redirect("home")
 
 
 @login_required
