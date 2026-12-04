@@ -193,6 +193,41 @@ class DayNote(models.Model):
         return self.text == ""
 
 
+class StarNote(models.Model):
+    """별의 질문 (couples/starquestion.py). 한 사람이 받은 별의 질문 하나와 답, 간직.
+    text 는 DayNote 와 같다 (None 아직 / "" 건너뜀 / 글 답). 질문 80개를 다 돌면 round 가 하나 늘어
+    같은 질문을 다시 받아도 이전 행을 덮지 않는다."""
+
+    couple = models.ForeignKey(Couple, on_delete=models.CASCADE, related_name="star_notes")
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="star_notes")
+    question_id = models.PositiveSmallIntegerField("질문 번호")  # couples/star_questions.py 의 id
+    round = models.PositiveSmallIntegerField("회차", default=1)
+    asked_on = models.DateField("처음 뜬 날")
+    text = models.CharField("답", max_length=200, null=True, blank=True)
+    kept = models.BooleanField("간직", default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-asked_on", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["couple", "user", "question_id", "round"], name="uniq_starnote"),
+        ]
+
+    @property
+    def answered(self):
+        return bool(self.text)
+
+    @property
+    def skipped(self):
+        return self.text == ""
+
+    @property
+    def question(self):
+        from .star_questions import BY_ID
+        return BY_ID.get(self.question_id)
+
+
 class Taste(models.Model):
     CATEGORIES = ["음악", "영화", "영상", "책", "장소"]
     PLACE = "장소"  # 기록(지도)에 보이는 장소 글. 나머지는 순간
