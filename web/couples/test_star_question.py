@@ -433,3 +433,36 @@ class StarListTests(StarMixin, TestCase):
         html = self.page()
         self.assertNotIn("남의답", html)
         self.assertNotIn(BY_ID[13].text[:10], html)
+
+
+# ---------- 마지막 검토에서 고친 것 ----------
+class ReviewFixTests(StarMixin, TestCase):
+    def pick(self, user, today):
+        from .starquestion import pick_card
+        return pick_card(self.couple, user, today)
+
+    def test_partner_joins_even_if_star_day_changes_midweek(self):
+        self.note(self.a, 5, M + timedelta(days=1))
+        with patch("couples.starquestion.star_day", return_value=None):
+            card = self.pick(self.b, M + timedelta(days=2))
+        self.assertEqual((card.note.question_id, card.note.asked_on), (5, M + timedelta(days=1)))
+
+    def test_partner_joins_card_across_week(self):
+        self.note(self.a, 5, M - timedelta(days=1))  # 지난 일요일에 받은 카드
+        card = self.pick(self.b, M)
+        self.assertEqual((card.note.question_id, card.note.asked_on), (5, M - timedelta(days=1)))
+
+    def test_late_partner_misses_week_instead_of_new_question(self):
+        from .models import StarNote
+        self.note(self.a, 5, M)
+        self.assertIsNone(self.pick(self.b, M + timedelta(days=4)))
+        self.assertFalse(StarNote.objects.filter(user=self.b).exists())
+
+    def test_late_opener_cannot_write_after_reveal(self):
+        from .starquestion import save, visible_partner
+        self.note(self.b, 5, M, text="바다답")
+        card = self.pick(self.a, M + timedelta(days=2))
+        self.assertIsNone(visible_partner(card.note, M + timedelta(days=2)))
+        self.assertIsNotNone(visible_partner(card.note, M + timedelta(days=3)))
+        with self.assertRaises(ValueError):
+            save(card.note, M + timedelta(days=3), "엿보고 쓰기", False)

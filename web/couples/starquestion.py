@@ -132,16 +132,24 @@ def pick_card(couple, user, today):
                  .order_by("-asked_on", "-pk").first())
     if open_note:
         return _card(open_note, partner)
+    # 상대가 먼저 받은 카드가 아직 놓여 있으면 같은 질문으로 함께 받는다. 처음 뜬 날도 상대 것을 따라
+    # 두 사람의 카드 기간과 함께 열기 날이 같아진다 (늦게 연 사람이 열린 답을 보고 쓰지 못하게)
+    mine = StarNote.objects.filter(couple=couple, user=user)
+    for theirs in (StarNote.objects.filter(couple=couple, user=partner,
+                                           asked_on__range=(today - timedelta(days=LIFE - 1), today))
+                   .order_by("-asked_on", "-pk")):
+        if not mine.filter(question_id=theirs.question_id, round=theirs.round).exists():
+            note, _ = StarNote.objects.get_or_create(couple=couple, user=user, question_id=theirs.question_id,
+                                                     round=theirs.round, defaults={"asked_on": theirs.asked_on})
+            return _card(note, partner) if is_open(note, today) else None
     monday = _week(today)
     sunday = monday + timedelta(days=6)
-    if StarNote.objects.filter(couple=couple, user=user, asked_on__range=(monday, sunday)).exists():
-        return None  # 이번 주 별의 질문은 이미 받았다
+    if StarNote.objects.filter(couple=couple, asked_on__range=(monday, sunday)).exists():
+        return None  # 이번 주 별의 질문은 이미 왔다 (상대 카드가 닫힌 뒤 열었으면 그 주는 넘어간다)
     day = star_day(couple, monday)
     if day is None or day > today:
         return None
-    # 상대가 이번 주에 먼저 받았으면 같은 질문
-    theirs = StarNote.objects.filter(couple=couple, user=partner, asked_on__range=(monday, sunday)).order_by("asked_on").first()
-    qid, rnd = (theirs.question_id, theirs.round) if theirs else choose(couple, monday, segment(couple, monday))
+    qid, rnd = choose(couple, monday, segment(couple, monday))
     note, _ = StarNote.objects.get_or_create(couple=couple, user=user, question_id=qid, round=rnd,
                                              defaults={"asked_on": today})
     return _card(note, partner)
