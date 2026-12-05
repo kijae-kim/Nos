@@ -1543,3 +1543,17 @@ svg.i.star-card-mark { width: 16px; height: 16px; fill: currentColor; }
 .star-history > li { display: grid; gap: 8px; }
 .star-wait { color: var(--muted); }
 .star-keep-form { display: flex; justify-content: flex-end; }
+
+/* ---------- 카메라 시험판 (버리는 코드, 2초 영상 뒤 지운다) ---------- */
+.lab { display: grid; gap: 12px; }
+.lab-note { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.lab-view { aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden; background: var(--tile); }
+.lab-view video, .lab-clips video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lab-view video.mirror { transform: scaleX(-1); }
+.lab-row { display: flex; gap: 8px; }
+.lab-row .btn { flex: 1; }
+.lab-status { font-size: 13px; color: var(--text); }
+.lab-clips { display: grid; gap: 12px; }
+.lab-clips li { display: grid; gap: 6px; }
+.lab-clips video { border-radius: 14px; background: var(--tile); max-height: 60vh; object-fit: contain; }
+.lab-log { font-size: 11px; color: var(--muted); white-space: pre-wrap; word-break: break-all; }

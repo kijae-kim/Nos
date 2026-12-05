@@ -17,6 +17,7 @@ urlpatterns = [
     path("calendar/day/<str:day>/", views.day_popup, name="day_popup"),
     path("day-note/<str:day>/", views.day_note, name="day_note"),
     path("stars/", views.star_list, name="stars"),
+    path("lab/camera/", views.camera_lab, name="camera_lab"),  # 카메라 시험판, 2초 영상 뒤 지운다
     path("star-note/<int:pk>/", views.star_note, name="star_note"),
     path("star-keep/<int:pk>/", views.star_keep, name="star_keep"),
     path("calendar/quick/", views.calendar_quick, name="calendar_quick"),

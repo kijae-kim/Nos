@@ -611,6 +611,13 @@ def day_note(request, day):
 
 
 @login_required
+def camera_lab(request):
+    """카메라 시험판 (2초 영상 4단계, 버리는 코드). 폰에서 카메라·2초 녹화·형식·회전·소리를 확인한다.
+    녹화한 영상은 브라우저 안에서만 다시 틀고 서버에 올리지 않는다 (R2 과금 없음). 2초 영상을 만든 뒤 지운다."""
+    return render(request, "couples/camera_lab.html")
+
+
+@login_required
 def star_list(request):
     """우리 › 별의 질문: 우리가 모은 문장(간직한 질문)과 지난 질문, 열린 두 사람의 답."""
     entries = starquestion.history(request.user.couple, request.user, timezone.localdate())
