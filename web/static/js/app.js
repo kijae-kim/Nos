@@ -1046,7 +1046,7 @@
       var base = new FormData(form);
       base.delete("image");
       var chosenDate = base.get("taken_on");
-      var albumId = null, done = 0, failed = 0, stopped = false;
+      var done = 0, failed = 0, stopped = false;
       running = true;
       submit.disabled = true;
       input.disabled = true;
@@ -1065,11 +1065,8 @@
       };
       tick();
 
-      // 빠르게: 사진 준비(날짜·위치 읽기, 줄이기)는 폰 메모리를 생각해 한 장씩 차례로 하되 올리기와 겹치게 미리 하고,
-      // 올리기는 PARALLEL 장까지 동시에 보낸다. 새 앨범을 만들 때는 첫 장이 앨범을 만든 뒤에야 나머지를 보낸다
-      // (동시에 보내면 같은 이름 앨범이 둘 생길 수 있다).
+      // 빠르게: 사진 준비(날짜·위치 읽기, 줄이기)를 올리기와 겹치게 미리 하고, 올리기는 PARALLEL 장까지 동시에 보낸다.
       var PARALLEL = 3;
-      var newAlbum = String(base.get("new_album") || "").trim();
       // 준비는 두 장까지 겹쳐 한다 (JPEG 로 다시 만드는 데 시간이 가장 많이 든다). 순서대로 자리를 받는다.
       var PREP = 2, prepping = 0, waiting = [];
       var takeSlot = function () {
@@ -1095,7 +1092,6 @@
         if (r.ready.size > maxBytes) return { ok: false, error: "사진이 너무 커요 (" + sizeText(r.ready.size) + "). " + sizeText(maxBytes) + " 이하로 골라 주세요." };
         var data = new FormData();
         base.forEach(function (value, key) { data.append(key, value); });
-        if (albumId) { data.set("album", albumId); data.delete("new_album"); } // 새 앨범은 첫 장 때 만들어진다
         if (!chosenDate && r.taken) data.set("taken_on", r.taken);
         data.set("latitude", r.loc ? String(r.loc.lat) : "");
         data.set("longitude", r.loc ? String(r.loc.lng) : "");
@@ -1109,7 +1105,6 @@
         });
       };
       var cursor = 0, active = 0, ended = false;
-      var limit = function () { return newAlbum && !albumId ? 1 : PARALLEL; };
       var start = function (i) {
         var item = queue[i];
         active++;
@@ -1123,7 +1118,6 @@
           } else if (result.ok) {
             done++;
             setState(item, "done", "완료");
-            if (result.album) albumId = String(result.album);
           } else {
             fail(item, result.error || "올리지 못했어요.");
           }
@@ -1137,7 +1131,7 @@
         });
       };
       var pump = function () {
-        while (!stopped && active < limit() && cursor < queue.length) start(cursor++);
+        while (!stopped && active < PARALLEL && cursor < queue.length) start(cursor++);
         if (!active && (stopped || cursor >= queue.length) && !ended) { ended = true; finish(); }
       };
       pump();
@@ -1147,8 +1141,7 @@
         input.disabled = false;
         submit.disabled = false;
         if (!failed && !stopped) {
-          var to = albumId ? form.dataset.albumsUrl + albumId + "/" : form.dataset.albumsUrl;
-          location.href = to + "?uploaded=" + done;
+          location.href = form.dataset.albumsUrl + "?uploaded=" + done;
           return;
         }
         countText.textContent = done + "장 올렸고, " + (queue.length - done) + "장은 못 올렸어요";

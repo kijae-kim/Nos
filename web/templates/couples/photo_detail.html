@@ -23,8 +23,8 @@
 <article class="card">
   {% if photo.caption %}<p class="comment">{{ photo.caption|linebreaksbr }}</p>{% else %}<p class="muted">한마디는 없어요.</p>{% endif %}
   <p class="muted">
-    {% if photo.album %}<a href="{% url 'album_detail' photo.album.pk %}">{{ photo.album.title }}</a>{% else %}앨범 없음{% endif %}
-    · {{ photo.shot_date|date:"Y. n. j." }} · {{ photo.uploaded_by.display_name }}
+    {# 이 사진이 든 태그 앨범: 찍은 날에 걸친 일정의 #태그 (couples/tag_albums.py) #}
+    {% for t in tags %}<a href="{% url 'tag_album' t.pk %}">#{{ t.name }}</a> · {% endfor %}{{ photo.shot_date|date:"Y. n. j." }} · {{ photo.uploaded_by.display_name }}
   </p>
   {% if photo.place %}
     <a class="add-link" href="{% url 'taste_detail' photo.place.pk %}"><svg class="i"><use href="#i-pin"/></svg>{{ photo.place.title }}</a>
@@ -33,18 +33,8 @@
   {% else %}
     <small class="muted">위치 없음</small>
   {% endif %}
-  {# 대표 사진 정하기: 카드 안 아래 칸에 모은다 (밖에 두면 수정·삭제 버튼과 붙어 답답했다) #}
+  {# 캘린더 대표 사진 정하기: 카드 안 아래 칸 (밖에 두면 수정·삭제 버튼과 붙어 답답했다) #}
   <div class="cover-actions">
-{% if photo.album %}
-  {% if photo.album.cover_id == photo.pk %}
-    <p class="cover-note muted"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>'{{ photo.album.title }}' 앨범의 대표 사진이에요</p>
-  {% else %}
-    <form method="post" action="{% url 'photo_set_cover' photo.pk %}">
-      {% csrf_token %}
-      <button type="submit" class="add-link"><svg class="i" aria-hidden="true"><use href="#i-album"/></svg>'{{ photo.album.title }}' 앨범 대표 사진으로</button>
-    </form>
-  {% endif %}
-{% endif %}
 {# 캘린더 칸 배경: 이 사진을 찍은 날의 대표 사진으로 #}
 {% if is_day_cover %}
   <p class="cover-note muted"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>{{ photo.shot_date|date:"n월 j일" }} 캘린더 대표 사진이에요</p>

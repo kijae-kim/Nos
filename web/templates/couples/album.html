@@ -40,13 +40,14 @@
 </section>
 {% endif %}
 
+{# ?tab=albums 로 오면 앨범 쪽을 먼저 연다 (태그 앨범에서 돌아올 때) #}
 <div class="segment two" data-tabs>
-  <i class="thumb"></i>
-  <button type="button" class="on" data-target="album-photos">전체 사진</button>
-  <button type="button" data-target="album-albums">앨범</button>
+  <i class="thumb"{% if tab_albums %} style="transform: translateX(100%)"{% endif %}></i>
+  <button type="button"{% if not tab_albums %} class="on"{% endif %} data-target="album-photos">전체 사진</button>
+  <button type="button"{% if tab_albums %} class="on"{% endif %} data-target="album-albums">앨범</button>
 </div>
 
-<section class="view on" id="album-photos">
+<section class="view{% if not tab_albums %} on{% endif %}" id="album-photos">
   {% for g in photo_groups %}
     <h3 class="month-label">{{ g.month }}</h3>
     <div class="photos">
@@ -59,25 +60,18 @@
   {% endfor %}
 </section>
 
-<section class="view" id="album-albums">
+{# 앨범 = 캘린더 #태그. 그 태그 일정 날짜에 찍은 사진이 저절로 모인다 (couples/tag_albums.py) #}
+<section class="view{% if tab_albums %} on{% endif %}" id="album-albums">
   <div class="albums">
     {% for a in albums %}
-      <a class="album" href="{% url 'album_detail' a.pk %}">
-        {% with cover=a.cover_photo %}
-        {% if cover %}
-          {# 대표 사진을 정했으면 그 한 장 #}
-          <span class="cover one"><img src="{{ cover.thumb_url }}" loading="lazy" decoding="async" alt=""></span>
-        {% else %}
+      <a class="album" href="{% url 'tag_album' a.label.pk %}" style="--c: var(--{{ a.label.color }})">
         <span class="cover">
-          {% for p in a.photos.all %}{% if forloop.counter <= 3 %}<img src="{{ p.thumb_url }}" loading="lazy" decoding="async" alt="">{% endif %}{% endfor %}
-          {% if not a.photos.all %}<span class="cover-empty"></span>{% endif %}
+          {% for p in a.photos|slice:":3" %}<img src="{{ p.thumb_url }}" loading="lazy" decoding="async" alt="">{% endfor %}
         </span>
-        {% endif %}
-        {% endwith %}
-        <span class="album-text"><strong>{{ a.title }}</strong><small>{{ a.photos.all|length }}장</small></span>
+        <span class="album-text"><strong><i class="tag-dot" aria-hidden="true"></i>#{{ a.label.name }}</strong><small>{{ a.photos|length }}장 · 일정 {{ a.events|length }}개</small></span>
       </a>
     {% empty %}
-      <p class="empty wide-empty">앨범은 사진을 올릴 때 함께 만들 수 있어요.</p>
+      <p class="empty wide-empty">캘린더 일정에 <b>#태그</b>를 붙이면, 그 날 찍은 사진이 태그 이름의 앨범으로 저절로 모여요.<br><a href="{% url 'calendar' %}">캘린더로 가기</a></p>
     {% endfor %}
   </div>
 </section>

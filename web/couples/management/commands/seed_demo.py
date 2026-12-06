@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw
 
 from anniversaries.models import Anniversary
 from couples import services
-from couples.models import Album, Couple, Event, Photo, Taste
+from couples.models import Couple, Event, Photo, Taste
 
 User = get_user_model()
 DEMO_DOMAIN = "@local.test"
@@ -27,7 +27,10 @@ DEMO_PASSWORD = "demo-pass-1234"
 
 # 일정: (며칠 뒤, 제목 글, 시작, 끝, 장소, 공개, 색)
 EVENTS = [
+    (-34, "제주 도착 #제주여행", None, None, "제주", "shared", "sand"),
+    (-33, "오름 오르기 #제주여행", None, None, "제주", "shared", "sand"),
     (-3, "성수 산책 @데이트 #성수", time(13, 0), time(15, 0), "성수동", "shared", "rose"),
+    (-2, "성수 카페 #성수", time(15, 0), None, "성수동", "shared", "rose"),
     (0, "저녁 장보기 #집", None, None, "", "personal", "sand"),
     (2, "전시 보러 가기 @데이트 #성수", time(14, 0), time(16, 0), "성수 대림창고", "shared", "sky"),
     (5, "바다 회식 #회사", time(19, 0), None, "", "personal", "lav"),
@@ -45,10 +48,11 @@ TASTES = [
     (0, "영상", "여행 브이로그 모음", "https://example.com/video/trip", ""),
 ]
 
-# 사진: (앨범 이름 또는 None, 찍은 날 오프셋, 한마디, 그러데이션 색 두 개)
+# 사진: (그림에 쓸 글, 찍은 날 오프셋, 한마디, 그러데이션 색 두 개).
+# 앨범은 캘린더 #태그 일정 날짜로 저절로 모인다 (위 EVENTS 의 #성수 -3·-2일, #제주여행 -34·-33일)
 PHOTOS = [
-    ("성수동 산책", 0, "전시 앞에서", ((255, 154, 122), (255, 90, 95))),
-    ("성수동 산책", 0, "카페 창가", ((143, 227, 236), (42, 69, 245))),
+    ("성수동 산책", -3, "전시 앞에서", ((255, 154, 122), (255, 90, 95))),
+    ("성수동 산책", -2, "카페 창가", ((143, 227, 236), (42, 69, 245))),
     ("성수동 산책", -2, "", ((196, 235, 203), (62, 155, 119))),
     ("제주 여행", -33, "오름 정상", ((255, 217, 120), (240, 150, 90))),
     ("제주 여행", -34, "바다가 보이는 숙소", ((187, 214, 238), (91, 143, 217))),
@@ -110,15 +114,10 @@ class Command(BaseCommand):
                 couple=couple, author=authors[author_index], category=category, title=title, link=link, comment=comment,
             )
 
-        albums = {}
         for index, (album_title, offset, caption, (top, bottom)) in enumerate(PHOTOS):
-            album = None
-            if album_title:
-                album, _ = Album.objects.get_or_create(couple=couple, title=album_title)
             photo = Photo(
                 couple=couple,
                 uploaded_by=authors[index % 2],
-                album=album,
                 caption=caption,
                 taken_on=today + timedelta(days=offset),
             )
