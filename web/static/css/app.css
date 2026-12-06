@@ -1332,6 +1332,7 @@ html[data-theme="journey"] .cal-view-btn[aria-pressed="true"] { background: var(
 /* 앨범 대표 사진: 정했으면 한 장을 크게 */
 .album .cover.one { display: block; }
 .album .cover.one img { width: 100%; height: 100%; object-fit: cover; }
+.cover-actions { display: grid; gap: 10px; justify-items: start; padding-top: 12px; border-top: 1px solid var(--track); }
 .cover-note { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 0; }
 .cover-note svg.i { width: 16px; height: 16px; color: var(--primary); }
 form > button.add-link { background: none; border: 0; padding: 0; cursor: pointer; }
@@ -1410,7 +1411,7 @@ form > button.add-link { background: none; border: 0; padding: 0; cursor: pointe
 .crop-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .crop-zoom input[type="range"] { padding: 0; border: 0; background: none; height: 28px; min-height: 0; box-shadow: none; }
 .crop-actions .btn { margin-top: 0; }
-.photo-body { transition: opacity .15s ease; }
+.photo-body { display: grid; gap: 14px; transition: opacity .15s ease; } /* 카드와 수정·삭제 줄 사이를 띄운다 (붙어 있었다) */
 .photo-nav[hidden] { display: none; }
 
 /* 머리 줄의 '추가' 버튼 (아래 바 가운데가 홈이 된 뒤 화면마다 추가하는 곳) */
