@@ -653,7 +653,7 @@ class TasteLikeCommentTests(TestCase):
         tastes = {t.pk: t for t in response.context["tastes"]}
         self.assertEqual((tastes[self.taste.pk].like_count, tastes[self.taste.pk].comment_count, tastes[self.taste.pk].liked), (2, 1, True))
         self.assertEqual((tastes[quiet.pk].like_count, tastes[quiet.pk].comment_count, tastes[quiet.pk].liked), (0, 0, False))
-        self.assertContains(response, "좋아요 <b data-like-count>2</b>개")
+        self.assertContains(response, "둘 다 좋아해요")
 
     def test_deleting_taste_removes_likes_and_comments(self):
         TasteLike.objects.create(taste=self.taste, user=self.a)
@@ -1413,7 +1413,7 @@ class MemoriesScreenTests(TestCase):
     def test_moment_likes_kept(self):
         song = self.make("음악", "밤편지")
         TasteLike.objects.create(taste=song, user=self.user)
-        self.assertContains(self.client.get(reverse("tastes")), "좋아요 <b data-like-count>1</b>개")
+        self.assertContains(self.client.get(reverse("tastes")), "내가 좋아해요")
 
     def test_photo_detail_place_and_map_links(self):
         place = self.make("장소", "대림창고", latitude=37.54, longitude=127.05)
