@@ -2991,13 +2991,18 @@ class FabTests(TestCase):
         self.assertIn('class="fab on"', self.fab(reverse("home")))
         self.assertNotIn(" on", self.fab(reverse("calendar")).split('class="')[1].split('"')[0])
 
-    def test_calendar_add_opens_day_popup(self):
+    def test_calendar_has_no_add_or_arrow_buttons_and_swipes(self):
+        # 폰 달력: 추가·이전·다음 버튼 대신 좌우로 밀어 달을 넘기고, 날짜를 눌러(꾹 끌어) 일정을 더한다
         today = timezone.localdate()
-        tag = self.add(reverse("calendar"))
-        self.assertIn(f'href="{reverse("event_create")}?date={today.isoformat()}"', tag)
-        self.assertIn(f'data-add-popup="{reverse("day_popup", args=[today.isoformat()])}"', tag)
+        html = self.client.get(reverse("calendar")).content.decode()
+        mobile = html.split('class="mobile-only"')[1].split('class="desktop-only"')[0]
+        self.assertNotIn("data-add-popup", mobile)
+        self.assertNotIn("이전 달", mobile)
+        self.assertNotIn("다음 달", mobile)
         nxt = (today.replace(day=1) + timedelta(days=40)).replace(day=1)
-        self.assertIn(f"?date={nxt.isoformat()}", self.add(reverse("calendar") + f"?month={nxt:%Y-%m}"))
+        self.assertIn(f'data-next="?month={nxt:%Y-%m}"', mobile)
+        self.assertIn(f'data-date="{today.isoformat()}"', mobile)
+        self.assertIn("js/calendar-swipe.js", html)
 
     def test_memories_both_tabs_and_album_open_page_popup(self):
         tag = self.add(reverse("tastes"))
