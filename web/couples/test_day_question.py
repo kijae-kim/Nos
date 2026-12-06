@@ -1,9 +1,10 @@
 """다음 날 질문 테스트 (docs/superpowers/plans/2026-12-04-day-question.md)."""
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from unittest.mock import patch
 
 from django.db import IntegrityError, transaction
 from django.test import TestCase
+from django.utils import timezone
 from django.urls import reverse
 
 from accounts.models import User
@@ -414,6 +415,9 @@ class ReviewFixTests(DayQuestionMixin, TestCase):
         self.event(date(2026, 12, 2))
         card = pick_card(self.couple, self.a, TODAY)
         save_note(self.couple, self.a, card.day, TODAY, "좋았어요", skip=False)
+        # 카드가 처음 뜬 때를 TODAY 로 (created_at 은 실제 시계라 날짜가 지나면 이 테스트가 깨진다)
+        DayNote.objects.filter(pk=card.note.pk).update(
+            created_at=timezone.make_aware(datetime.combine(TODAY, time(12))))
         self.event(date(2026, 12, 5))
         self.assertEqual(pick_card(self.couple, self.a, date(2026, 12, 6)).day, date(2026, 12, 5))
 
