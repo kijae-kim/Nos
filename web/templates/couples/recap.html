@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load static %}
+{% block head_title %}{{ period.title }} 결산 · {{ APP_NAME }}{% endblock %}
+{% block body %}
+{% include "_icons.html" %}
+{# 한 장씩 넘겨 보는 결산. 오른쪽을 누르면 다음, 왼쪽을 누르면 이전 (static/js/recap.js). JS 가 없으면 세로로 이어진다 #}
+<main class="recap" data-season="{{ period.kind }}" data-done="{% url 'recaps' %}">
+  <div class="recap-top">
+    <ol class="recap-bars" aria-hidden="true"></ol>
+    <a class="recap-close" href="{% url 'recaps' %}" aria-label="결산 닫기"><svg class="i"><use href="#i-close"/></svg></a>
+  </div>
+
+  <section class="recap-scene recap-cover">
+    <p class="recap-kicker"><span class="t-boat">우리가 함께 지나온 바다</span><span class="t-journey">우리가 함께 걸어온 길</span></p>
+    <h1>{{ period.title }}</h1>
+    <p class="recap-big"><b>{{ recap.days }}</b>일</p>
+    <p>함께한 날 {{ recap.days }}일 · 데이트 {{ recap.outings }}번</p>
+  </section>
+
+  {% if recap.top_places %}
+  <section class="recap-scene recap-places">
+    <p class="recap-kicker">가장 많이 간 곳</p>
+    <ol class="recap-rank">
+      {% for name, count in recap.top_places %}
+        <li><span class="no">{{ forloop.counter }}</span><strong>{{ name }}</strong><small>{{ count }}번</small></li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  {% if recap.new_place_count %}
+  <section class="recap-scene recap-new">
+    <p class="recap-kicker">새로 가 본 곳</p>
+    <p class="recap-big"><b>{{ recap.new_place_count }}</b>곳</p>
+    <ul class="recap-list">
+      {% for place in recap.new_places %}<li>{{ place.title }}</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if recap.photo_count %}
+  <section class="recap-scene recap-photos">
+    <p class="recap-kicker">함께 남긴 사진</p>
+    <p class="recap-big"><b>{{ recap.photo_count }}</b>장</p>
+    {% if recap.best_day_photo %}
+      <figure>
+        <img src="{{ recap.best_day_photo.thumb_url }}" alt="{{ recap.best_day|date:'n월 j일' }} 사진" loading="lazy">
+        <figcaption>사진을 가장 많이 찍은 날 · {{ recap.best_day|date:"n월 j일" }}</figcaption>
+      </figure>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if recap.moments %}
+  <section class="recap-scene recap-moments">
+    <p class="recap-kicker">함께 나눈 순간</p>
+    <ul class="recap-rank">
+      {% for tag, count, sample in recap.moments %}
+        <li><span class="no">{{ tag }}</span><strong>{{ sample.title }}</strong><small>{{ count }}개</small></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if recap.season_counts %}
+  <section class="recap-scene recap-seasons">
+    <p class="recap-kicker">계절마다 만난 날</p>
+    <ul class="recap-bars-chart">
+      {% for name, count, pct in recap.season_bars %}
+        <li><span>{{ name }}</span><i style="--p: {{ pct }}%"></i><b>{{ count }}일</b></li>
+      {% endfor %}
+    </ul>
+    {% if recap.top_season %}<p>우리는 {{ recap.top_season }}에 제일 많이 만났어요</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="recap-scene recap-end">
+    <p class="recap-kicker">{{ period.title }}</p>
+    <h2>{% if period.kind == "year" %}내년도 함께해요{% else %}다음 계절도 함께해요{% endif %}</h2>
+    {% if recap.next_anniversary %}
+      <p>다음 기념일 · {{ recap.next_anniversary.title }} {{ recap.next_anniversary.dday }}</p>
+    {% endif %}
+    <a class="recap-done" href="{% url 'recaps' %}">다 봤어요</a>
+  </section>
+</main>
+{% endblock %}
+{% block extra_body %}<script src="{% static 'js/recap.js' %}" defer></script>{% endblock %}

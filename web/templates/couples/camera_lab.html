@@ -1,0 +1,43 @@
+{% extends "layout_app.html" %}
+{% load static %}
+{% block head_title %}카메라 시험 · {{ APP_NAME }}{% endblock %}
+{% block header %}
+<header class="row-between bar-head">
+  <a class="circle" href="{% url 'us' %}" aria-label="뒤로"><svg class="i"><use href="#i-left"/></svg></a>
+  <h1 class="bar-title">카메라 시험</h1>
+  <span class="spacer"></span>
+</header>
+{% endblock %}
+{% block content %}
+{# 2초 영상 전에 실제 폰에서 확인하는 시험 화면 (버리는 코드). 영상은 서버에 올리지 않는다 #}
+<section class="lab card">
+  <p class="lab-note">2초 영상을 만들기 전에 이 폰에서 카메라가 잘 되는지 보는 화면이에요. 찍은 영상은 이 화면에서만 보이고 어디에도 올라가지 않아요.</p>
+  <div class="lab-view" data-view>
+    <video data-preview playsinline muted autoplay></video>
+    {# 스티커: 끌어 옮긴다. 켜 두면 캔버스에 카메라와 함께 그려 녹화한다 #}
+    <div class="lab-sticker" data-sticker hidden
+         data-src="{% if partner and partner.has_avatar %}{{ partner.avatar_url }}{% endif %}"
+         data-initial="{{ partner.display_name|default:'?'|slice:':1' }}"
+         style="--c: var(--{{ partner.color|default:'sky' }})">
+      {% if partner and partner.has_avatar %}<img src="{{ partner.avatar_url }}" alt="">{% else %}<span>{{ partner.display_name|default:'?'|slice:':1' }}</span>{% endif %}
+    </div>
+  </div>
+  <label class="lab-check"><input type="checkbox" data-burn> 상대 사진 스티커를 영상에 새기기 (캔버스로 녹화)</label>
+  <div class="lab-row">
+    <button type="button" class="btn" data-open>카메라 열기</button>
+    <button type="button" class="btn" data-flip disabled>앞뒤 바꾸기</button>
+  </div>
+  <button type="button" class="btn primary" data-record disabled>2초 찍기</button>
+  <p class="lab-status" data-status role="status">아직 카메라를 열지 않았어요.</p>
+</section>
+
+<h2 class="group">찍은 조각</h2>
+<ol class="lab-clips" data-clips></ol>
+
+<section class="lab card">
+  <p class="lab-note">하나씩 찍어 본 뒤 확인해 주세요: 화면이 똑바로인지(앞·뒤 카메라, 세로·가로), 소리가 나오는지, 다시 틀 수 있는지.</p>
+  <button type="button" class="btn" data-copy>결과 복사하기</button>
+  <pre class="lab-log" data-log></pre>
+</section>
+{% endblock %}
+{% block extra_body %}<script src="{% static 'js/camera-lab.js' %}" defer></script>{% endblock %}

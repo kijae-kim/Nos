@@ -144,10 +144,37 @@
     if (allDay && f.start_time) allDay.checked = false;
   }
   // 받아 온 팝업 내용에 동작 붙이기 (하루 종일·끝나는 날·이름표 넣기·저장·자세히 쓰기·닫기)
+  // 그날 한 줄: 남기면 팝업을 다시 그려 열린 답을 보인다
+  function wireNote() {
+    var note = body.querySelector("[data-note-form]");
+    if (!note) return;
+    note.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var btn = note.querySelector('[type="submit"]');
+      btn.disabled = true;
+      fetch(note.action, { method: "POST", body: new FormData(note), credentials: "same-origin" })
+        .then(function (r) {
+          if (r.redirected) { toLogin(r.url); return; }
+          if (r.ok) return r.json().then(function (d) { open(d.popup); });
+          if (r.status === 400) return r.json().then(function (d) {
+            var p = note.querySelector(".error");
+            if (!p) { p = document.createElement("p"); p.className = "error"; note.appendChild(p); }
+            p.textContent = d.error;
+            btn.disabled = false;
+          });
+          throw new Error(r.status);
+        })
+        .catch(function () {
+          btn.disabled = false;
+          alert("저장하지 못했어요. 잠시 뒤 다시 해 볼까요?");
+        });
+    });
+  }
   function wire() {
     var form = body.querySelector("[data-popup-form]");
     var closeBtn = body.querySelector("[data-popup-close]");
     if (closeBtn) closeBtn.addEventListener("click", close);
+    wireNote();
     if (!form) return;
     var allDay = form.querySelector('[name="all_day"]');
     var times = form.querySelector("[data-time-fields]");

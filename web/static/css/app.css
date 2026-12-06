@@ -1418,3 +1418,149 @@ button.cal-view-btn { border: 0; padding: 0; cursor: pointer; color: var(--text)
   background: var(--text); color: var(--surface); font-size: 13px; font-weight: 600; box-shadow: var(--shadow);
   transform: translate(-50%, -8px); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
 .cal-view-note.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- 결산 (templates/couples/recap.html, static/js/recap.js) ---------- */
+/* 계절 색: 봄 장미, 여름 하늘, 가을 복숭아, 겨울 라벤더, 한 해는 홈 카드 그라디언트 */
+[data-season="spring"] { --season: var(--rose); }
+[data-season="summer"] { --season: var(--sky); }
+[data-season="autumn"] { --season: var(--peach); }
+[data-season="winter"] { --season: var(--lav); }
+[data-season="year"] { --season: var(--hero-bg); }
+
+.recap {
+  min-height: 100dvh; position: relative; display: grid; gap: 0;
+  background: var(--season); color: var(--on-pastel); font-family: var(--font);
+  padding: calc(64px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));
+}
+.recap[data-season="year"] { color: #fff; }
+.recap-top {
+  position: fixed; inset: 0 0 auto; z-index: 2; display: flex; align-items: center; gap: 10px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 8px;
+}
+.recap-bars { flex: 1; display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.recap-bars li { flex: 1; height: 3px; border-radius: 3px; background: currentColor; opacity: .25; transition: opacity .2s; }
+.recap-bars li.seen { opacity: .9; }
+.recap-close { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: inherit; background: rgba(255, 255, 255, .22); }
+.recap-scene {
+  display: grid; align-content: center; gap: 14px; min-height: calc(100dvh - 96px);
+  max-width: 420px; width: 100%; margin: 0 auto; text-align: center;
+}
+.recap.paged .recap-scene { display: none; }
+.recap.paged .recap-scene.on { display: grid; animation: recap-in .35s var(--ease) both; }
+@keyframes recap-in { from { opacity: 0; transform: translateY(12px); } }
+.recap h1, .recap h2 { font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.25; }
+.recap p { font-size: 16px; font-weight: 600; line-height: 1.5; }
+.recap-kicker { font-size: 13px !important; font-weight: 600; opacity: .75; }
+.recap-big { display: flex; justify-content: center; align-items: baseline; gap: 6px; font-size: 22px !important; }
+.recap-big b { font-size: 88px; font-weight: 800; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.recap-rank, .recap-list, .recap-bars-chart { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; text-align: left; }
+.recap-rank li {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+  padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, .35);
+}
+.recap-rank .no { font-size: 13px; font-weight: 800; opacity: .7; }
+.recap-rank strong { font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recap-rank small { font-size: 13px; font-weight: 600; opacity: .75; }
+.recap-list { text-align: center; font-size: 16px; font-weight: 600; }
+.recap-photos figure { margin: 0; display: grid; gap: 10px; }
+.recap-photos img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 24px; box-shadow: var(--shadow); }
+.recap-photos figcaption { font-size: 13px; font-weight: 600; opacity: .8; }
+.recap-bars-chart li { display: grid; grid-template-columns: 40px 1fr 44px; align-items: center; gap: 10px; font-weight: 700; }
+.recap-bars-chart i { display: block; height: 14px; border-radius: 7px; background: currentColor; opacity: .8; width: max(4px, var(--p)); }
+.recap-bars-chart b { font-size: 13px; text-align: right; }
+.recap-done {
+  justify-self: center; margin-top: 8px; padding: 12px 22px; border-radius: 999px;
+  font-weight: 700; color: inherit; background: rgba(255, 255, 255, .35);
+}
+html[data-mode="dark"] .recap-rank li, html[data-mode="dark"] .recap-done, html[data-mode="dark"] .recap-close { background: rgba(255, 255, 255, .12); }
+
+/* 홈의 결산 카드, 결산 목록 아이콘 */
+.recap-card {
+  display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 22px;
+  background: var(--season); color: var(--on-pastel); box-shadow: var(--shadow);
+}
+.recap-card[data-season="year"] { color: #fff; }
+.recap-card .main { flex: 1; display: grid; gap: 2px; }
+.recap-card strong { font-size: 16px; font-weight: 700; }
+.recap-card small { font-size: 13px; opacity: .8; }
+.recap-card-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 14px; background: rgba(255, 255, 255, .4); }
+.recap-tile { background: var(--season); color: var(--on-pastel); }
+.recap-tile[data-season="year"] { color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .recap.paged .recap-scene.on { animation: none; }
+  .recap-bars li { transition: none; }
+}
+
+/* ---------- 다음 날 질문 (홈 카드, 캘린더 팝업의 그날 한 줄) ---------- */
+.day-card { margin-top: 14px; }
+.day-card-q { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); line-height: 1.4; }
+.day-card-hint { font-size: 13px; color: var(--muted); }
+.day-card-mine { font-size: 15px; color: var(--text); }
+.day-card-actions { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+.day-card-actions .btn { width: auto; height: 44px; padding: 0 22px; }
+.day-card-skip { color: var(--muted); padding: 10px 4px; }
+.day-notes-list { display: grid; gap: 10px; }
+.day-notes-list li { display: grid; gap: 4px; }
+.day-notes-list .who { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.day-notes-list .who .av { width: 20px; height: 20px; }
+.day-notes-list p { font-size: 15px; color: var(--text); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.day-notes { display: grid; gap: 10px; padding: 14px 16px; border-radius: 18px; background: var(--tile); }
+.day-notes .day-card-q { font-size: 15px; }
+.day-notes-form { display: grid; gap: 6px; }
+.day-notes-form label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.day-notes-row { display: flex; gap: 8px; }
+.day-notes-row input { flex: 1; min-width: 0; }
+.day-notes-row .btn { width: auto; flex: none; padding: 0 18px; height: auto; }
+
+/* ---------- 별의 질문 (홈 카드, 우리 › 별의 질문) ---------- */
+.star-card-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; color: var(--primary); }
+svg.i.star-card-mark { width: 16px; height: 16px; fill: currentColor; }
+.star-card-quote { font-size: 14px; color: var(--text); line-height: 1.6; white-space: pre-line; }
+.star-card-quote span { display: block; font-size: 12px; color: var(--muted); }
+.star-card-source { font-size: 13px; color: var(--muted); margin-top: -4px; }
+.star-card-gap { flex: 1; }
+.star-keep { display: inline-flex; align-items: center; gap: 4px; padding: 10px 0; }
+.star-keep svg.i { width: 18px; height: 18px; }
+.star-keep[aria-pressed="true"] { color: var(--primary); }
+.star-keep[aria-pressed="true"] svg.i { fill: currentColor; }
+/* 여정: 별 하나가 반짝이다 펼쳐진다 */
+[data-theme="journey"] .star-card svg.star-card-mark { animation: star-twinkle 1.6s var(--ease) both; }
+@keyframes star-twinkle {
+  0% { transform: scale(.2) rotate(-40deg); opacity: 0; }
+  45% { transform: scale(1.5) rotate(10deg); opacity: 1; }
+  70% { transform: scale(.9); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="journey"] .star-card svg.star-card-mark { animation: none; }
+}
+.star-kept { display: grid; gap: 14px; }
+.star-kept li + li { padding-top: 14px; border-top: 1px solid var(--track); }
+.star-line { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.5; word-break: keep-all; }
+.star-meta { font-size: 12px; color: var(--muted); }
+.star-history { display: grid; gap: 12px; }
+.star-history > li { display: grid; gap: 8px; }
+.star-wait { color: var(--muted); }
+.star-keep-form { display: flex; justify-content: flex-end; }
+
+/* ---------- 카메라 시험판 (버리는 코드, 2초 영상 뒤 지운다) ---------- */
+.lab { display: grid; gap: 12px; }
+.lab-note { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.lab-view { aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden; background: var(--tile); }
+.lab-view video, .lab-clips video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lab-view video.mirror { transform: scaleX(-1); }
+.lab-view { position: relative; touch-action: none; }
+.lab-sticker { position: absolute; left: 60%; top: 12%; width: 22%; aspect-ratio: 1; border-radius: 50%; border: 3px solid #fff;
+  overflow: hidden; background: var(--c); display: grid; place-items: center; cursor: grab; touch-action: none; }
+.lab-sticker[hidden] { display: none; }
+.lab-sticker img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.lab-sticker span { font-size: 22px; font-weight: 700; color: #fff; }
+.lab-check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.lab-row { display: flex; gap: 8px; }
+.lab-row .btn { flex: 1; }
+.lab-status { font-size: 13px; color: var(--text); }
+.lab-clips { display: grid; gap: 12px; }
+.lab-clips li { display: grid; gap: 6px; }
+.lab-clips video { border-radius: 14px; background: var(--tile); max-height: 60vh; object-fit: contain; }
+.lab-log { font-size: 11px; color: var(--muted); white-space: pre-wrap; word-break: break-all; }

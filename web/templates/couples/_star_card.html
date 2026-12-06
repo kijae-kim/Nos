@@ -1,0 +1,23 @@
+{% load people %}
+{# 홈 별의 질문 카드 (couples/starquestion.py pick_card). 남기면 결과 조각으로 바뀌고, 간직하기는 카드를 닫지 않는다 (static/js/day-card.js) #}
+{% with q=star_card.question note=star_card.note %}
+<form class="day-card star-card card" method="post" action="{% url 'star_note' note.pk %}" data-day-card>
+  {% csrf_token %}
+  <input type="hidden" name="from" value="home">
+  <p class="star-card-head"><svg class="i star-card-mark" aria-hidden="true"><use href="#i-star"/></svg><span class="t-journey">별이 보낸 질문</span><span class="t-boat">병 속 편지</span></p>
+  {% if q.quote %}<p class="star-card-quote">“{{ q.quote }}” <span>「{{ q.work }}」 {{ q.source }}</span></p>{% endif %}
+  <h2 class="day-card-q">{{ star_card.text }}</h2>
+  {% if not q.quote %}<p class="star-card-source">— {{ q.source }}에게서</p>{% endif %}
+  <input type="text" name="text" maxlength="200" placeholder="한 단어도 괜찮아요" aria-label="답 남기기" autocomplete="off">
+  {% if star_card.partner_answered %}<p class="day-card-hint">{{ partner.display_name|subject }} 남겼어요. 쓰면 함께 열려요.</p>{% endif %}
+  <div class="day-card-actions">
+    <button type="submit" class="link-btn star-keep" formaction="{% url 'star_keep' note.pk %}" name="next" value="{% url 'home' %}" formnovalidate
+            data-keep aria-pressed="{% if note.kept %}true{% else %}false{% endif %}">
+      <svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span>{% if note.kept %}간직했어요{% else %}간직하기{% endif %}</span>
+    </button>
+    <span class="star-card-gap"></span>
+    <button type="submit" name="skip" value="1" class="link-btn day-card-skip" formnovalidate>건너뛰기</button>
+    <button type="submit" class="btn primary">남기기</button>
+  </div>
+</form>
+{% endwith %}

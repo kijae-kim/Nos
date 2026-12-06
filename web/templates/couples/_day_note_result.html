@@ -1,0 +1,14 @@
+{% load people %}
+{# 홈 질문 카드에서 남긴 뒤 결과. 다음에 홈을 열면 카드가 뜨지 않으니 이 결과도 사라진다 #}
+<div class="day-card card" data-day-card-result>
+  <h2 class="day-card-q">{{ note.question }}</h2>
+  {% if partner_note %}
+    <ul class="day-notes-list">
+      <li><span class="who">{% avatar note.user %}{{ note.user.display_name }}</span><p>{{ note.text }}</p></li>
+      <li><span class="who">{% avatar partner_note.user %}{{ partner_note.user.display_name }}</span><p>{{ partner_note.text }}</p></li>
+    </ul>
+  {% else %}
+    <p class="day-card-mine">{{ note.text }}</p>
+    <p class="day-card-hint">남겼어요. {{ partner.display_name|subject }} 쓰면 함께 열려요.</p>
+  {% endif %}
+</div>

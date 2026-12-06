@@ -1,0 +1,26 @@
+{% load people %}
+{# 캘린더 날짜 팝업 안 그날 한 줄 (couples/dayquestion.py). 상대 답은 내가 남긴 뒤나 4일째부터 보인다 #}
+{% if note_question or can_write %}
+<section class="day-notes">
+  {% if note_question %}<h3 class="day-card-q">{{ note_question }}</h3>{% endif %}
+  {% if opened_notes %}
+    <ul class="day-notes-list">
+      {% for n in opened_notes %}
+        <li><span class="who">{% avatar n.user %}{{ n.user.display_name }}</span><p>{{ n.text }}</p></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if partner_waiting %}<p class="day-card-hint">{{ partner.display_name|subject }} 남겼어요. 쓰면 함께 열려요.</p>{% endif %}
+  {% if can_write %}
+    <form method="post" action="{% url 'day_note' day|date:'Y-m-d' %}" class="day-notes-form" data-note-form>
+      {% csrf_token %}
+      <input type="hidden" name="from" value="calendar">
+      <label for="day-note-text">{% if my_note.answered %}내 한 줄{% else %}이날 한 줄 남기기{% endif %}</label>
+      <div class="day-notes-row">
+        <input id="day-note-text" type="text" name="text" maxlength="200" placeholder="한 단어도 괜찮아요" autocomplete="off"{% if my_note.answered %} value="{{ my_note.text }}"{% endif %}>
+        <button type="submit" class="btn primary">{% if my_note.answered %}고치기{% else %}남기기{% endif %}</button>
+      </div>
+    </form>
+  {% endif %}
+</section>
+{% endif %}

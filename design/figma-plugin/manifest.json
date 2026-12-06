@@ -1,0 +1,9 @@
+{
+  "name": "NÓS 그날 기록 프로토타입",
+  "id": "nos-day-record-prototype",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] }
+}

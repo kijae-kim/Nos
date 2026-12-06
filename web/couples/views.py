@@ -25,12 +25,12 @@ from anniversaries import services as anniversary_services
 from memos.board import MEMO_CATEGORY, board_url as memo_board_url
 from memos.models import Memo
 
-from . import ics, linkpreview, places, placesearch, quickparse, quota, services
+from . import dayquestion, ics, starquestion, linkpreview, places, placesearch, quickparse, quota, recap as recaps, services
 from .storage import MAX_IMAGE_BYTES, delete_file
 from .forms import (
     AlbumForm, CreateForm, EventForm, JoinForm, LabelForm, MomentForm, QuickEventForm, PhotoForm, PlaceForm, ProfileForm, TasteCommentForm, WishListForm, WishPlaceForm,
 )
-from .models import Album, CalendarFeed, Couple, DayCover, Event, Label, Photo, RegionMark, Taste, TasteComment, TasteLike, WishList, WishPlace
+from .models import Album, CalendarFeed, Couple, DayCover, DayNote, Event, StarNote, Label, Photo, RegionMark, Taste, TasteComment, TasteLike, WishList, WishPlace
 
 
 def _render_connect(request, create_form=None, join_form=None):
@@ -136,6 +136,7 @@ def home(request):
     tomorrow = today + timedelta(days=1)
     today_events = list(visible.overlapping(today, tomorrow).order_by("date", F("start_time").asc(nulls_first=True), "pk")[:4])
     next_event = None if today_events else visible.not_past(today).first()
+    day_card = dayquestion.pick_card(couple, user, today)
     return render(
         request,
         "couples/home.html",
@@ -149,6 +150,10 @@ def home(request):
             "today_events": today_events,
             "next_event": next_event,
             "recent_news": _recent_news(couple, user, partner),
+            "day_card": day_card,
+            # 질문 카드는 한 번에 한 장: 다음 날 카드가 있으면 별의 질문은 그 카드가 사라진 뒤에 뜬다
+            "star_card": None if day_card else starquestion.pick_card(couple, user, today),
+            "recap_card": recaps.current_card(couple, today),
         },
     )
 
@@ -217,6 +222,26 @@ def us(request):
         "couples/us.html",
         {"form": form, "couple": couple, "partner": user.partner, "days": couple.days_together},
     )
+
+
+# ---------- 결산 ----------
+
+@login_required
+def recap_list(request):
+    """지난 계절·한 해 결산 목록 (우리 › 결산)."""
+    periods = recaps.available(request.user.couple, timezone.localdate())
+    return render(request, "couples/recaps.html", {"periods": periods})
+
+
+@login_required
+def recap_detail(request, kind, year):
+    """한 장씩 넘겨 보는 결산. 아직 안 열렸거나 데이트한 날이 부족하면 404."""
+    if kind not in recaps.KINDS:
+        raise Http404
+    data = recaps.build(request.user.couple, recaps.period_for(kind, year), timezone.localdate())
+    if data is None:
+        raise Http404
+    return render(request, "couples/recap.html", {"recap": data, "period": data.period})
 
 
 # ---------- 캘린더 ----------
@@ -527,10 +552,113 @@ def day_popup(request, day):
     res = render(request, "couples/_day_popup.html", {
         "day": the_day, "events": events, "form": form, "labels": couple.labels.all(),
         "full_url": f"{reverse('event_create')}?date={the_day:%Y-%m-%d}",
+        **_day_notes_context(request.user, couple, the_day),
     })
     if request.method == "POST":
         res.status_code = 400
     return res
+
+
+def _day_notes_context(user, couple, day):
+    """날짜 팝업의 그날 한 줄: 질문, 열린 답, 상대가 남겼지만 아직 닫힌 답이 있는지, 쓸 수 있는지."""
+    today = timezone.localdate()
+    rows = list(DayNote.objects.filter(couple=couple, date=day))
+    visible = dayquestion.visible_notes(couple, user, day, today)
+    shown = {n.pk for n in visible}
+    return {
+        "note_question": rows[0].question if rows else "",
+        "opened_notes": [n for n in visible if n.answered],
+        "partner_waiting": any(n.user_id != user.pk and n.answered and n.pk not in shown for n in rows),
+        "my_note": next((n for n in rows if n.user_id == user.pk), None),
+        "partner": user.partner,
+        # 건너뛴 날은 4일째부터 쓸 수 있다 (dayquestion.save_note)
+        "can_write": day < today and not (
+            any(n.user_id == user.pk and n.skipped for n in rows) and (today - day).days < dayquestion.REVEAL_DAYS),
+    }
+
+
+@login_required
+@require_POST
+def day_note(request, day):
+    """그날 한 줄 남기기·건너뛰기 (홈 질문 카드, 캘린더 날짜 팝업). 판단은 couples/dayquestion.py."""
+    couple = request.user.couple
+    if not couple:
+        raise Http404
+    today = timezone.localdate()
+    try:
+        the_day = date.fromisoformat(day)
+    except ValueError:
+        return JsonResponse({"ok": False, "error": "날짜가 잘못됐어요."}, status=400)
+    if the_day >= today:
+        return JsonResponse({"ok": False, "error": "지난 날짜에만 남길 수 있어요."}, status=400)
+    skip = request.POST.get("skip") == "1"
+    try:
+        note = dayquestion.save_note(couple, request.user, the_day, today, request.POST.get("text"), skip)
+    except ValueError as e:
+        return JsonResponse({"ok": False, "error": str(e)}, status=400)
+    source = request.POST.get("from")
+    if source == "home":
+        if skip:
+            return HttpResponse(status=204)
+        partner = request.user.partner
+        partner_note = next((n for n in dayquestion.visible_notes(couple, request.user, the_day, today)
+                             if n.user_id != request.user.pk), None)
+        return render(request, "couples/_day_note_result.html",
+                      {"note": note, "partner_note": partner_note, "partner": partner})
+    if source == "calendar":
+        return JsonResponse({"ok": True, "popup": reverse("day_popup", args=[the_day.isoformat()])})
+    return redirect("home")
+
+
+@login_required
+def camera_lab(request):
+    """카메라 시험판 (2초 영상 4단계, 버리는 코드). 폰에서 카메라·2초 녹화·형식·회전·소리를 확인한다.
+    녹화한 영상은 브라우저 안에서만 다시 틀고 서버에 올리지 않는다 (R2 과금 없음). 2초 영상을 만든 뒤 지운다."""
+    # 스티커 새기기 시험: 상대 프로필 사진(같은 주소라 캔버스에 그려도 녹화가 막히지 않는다), 없으면 이름 첫 글자
+    return render(request, "couples/camera_lab.html", {"partner": request.user.partner})
+
+
+@login_required
+def star_list(request):
+    """우리 › 별의 질문: 우리가 모은 문장(간직한 질문)과 지난 질문, 열린 두 사람의 답."""
+    entries = starquestion.history(request.user.couple, request.user, timezone.localdate())
+    return render(request, "couples/stars.html", {
+        "entries": entries, "kept": [e for e in entries if e.keepers], "partner": request.user.partner,
+    })
+
+
+@login_required
+@require_POST
+def star_note(request, pk):
+    """별의 질문 답하기·건너뛰기 (홈 카드). 판단은 couples/starquestion.py."""
+    note = get_object_or_404(StarNote, pk=pk, user=request.user)
+    today = timezone.localdate()
+    skip = request.POST.get("skip") == "1"
+    try:
+        starquestion.save(note, today, request.POST.get("text"), skip)
+    except ValueError as e:
+        return JsonResponse({"ok": False, "error": str(e)}, status=400)
+    if request.POST.get("from") != "home":
+        return redirect("home")
+    if skip:
+        return HttpResponse(status=204)
+    partner = request.user.partner
+    return render(request, "couples/_star_note_result.html", {
+        "note": note, "partner": partner, "partner_note": starquestion.visible_partner(note, today),
+        "text": starquestion.fill(note.question.text, partner.display_name if partner else ""),
+    })
+
+
+@login_required
+@require_POST
+def star_keep(request, pk):
+    """별의 질문 문구 간직하기를 켜고 끈다. JS 없는 폼은 next 로 돌아간다."""
+    note = get_object_or_404(StarNote, pk=pk, user=request.user)
+    kept = starquestion.toggle_keep(note)
+    nxt = request.POST.get("next")
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(nxt)
+    return JsonResponse({"kept": kept})
 
 
 @login_required

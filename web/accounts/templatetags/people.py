@@ -15,3 +15,11 @@ def avatar(person, size=""):
     if person.emoji:
         return format_html('<i class="av emoji{}" style="--c: var(--{})" aria-hidden="true">{}</i>', extra, person.color, person.emoji)
     return format_html('<i class="av{}" style="--c: var(--{})" aria-hidden="true"></i>', extra, person.color)
+
+
+@register.filter
+def subject(name):
+    """이름 + 주격 조사 ("바다가", "하늘이"). 다음 날 질문 문구에 쓴다."""
+    from couples.dayquestion import subject as with_josa
+
+    return with_josa(str(name))

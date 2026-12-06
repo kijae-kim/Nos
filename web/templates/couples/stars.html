@@ -1,0 +1,55 @@
+{% extends "layout_app.html" %}
+{% load people %}
+{% block head_title %}별의 질문 · {{ APP_NAME }}{% endblock %}
+{% block header %}
+<header class="row-between bar-head">
+  <a class="circle" href="{% url 'us' %}" aria-label="뒤로"><svg class="i"><use href="#i-left"/></svg></a>
+  <h1 class="bar-title">별의 질문</h1>
+  <span class="spacer"></span>
+</header>
+{% endblock %}
+{% block content %}
+{# 우리 › 별의 질문 (couples/starquestion.py history). 간직하기는 JS 없이 폼으로 켜고 끈다 #}
+{% if entries %}
+  {% if kept %}
+  <h2 class="group">우리가 모은 문장</h2>
+  <ul class="star-kept card">
+    {% for e in kept %}
+    <li>
+      {% if e.question.quote %}<p class="star-card-quote">“{{ e.question.quote }}” <span>「{{ e.question.work }}」 {{ e.question.source }}</span></p>{% endif %}
+      <p class="star-line">{{ e.text }}</p>
+      <p class="star-meta">{% if not e.question.quote %}— {{ e.question.source }}에게서 · {% endif %}{% for u in e.keepers %}{{ u.display_name }}{% if not forloop.last %}·{% endif %}{% endfor %} 간직</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <h2 class="group">지난 질문</h2>
+  <ul class="star-history">
+    {% for e in entries %}
+    <li class="card">
+      <p class="star-meta">{{ e.asked_on|date:"Y. n. j." }}</p>
+      {% if e.question.quote %}<p class="star-card-quote">“{{ e.question.quote }}” <span>「{{ e.question.work }}」 {{ e.question.source }}</span></p>{% endif %}
+      <p class="star-line">{{ e.text }}</p>
+      {% if not e.question.quote %}<p class="star-meta">— {{ e.question.source }}에게서</p>{% endif %}
+      <ul class="day-notes-list">
+        {% if e.mine.answered %}<li><span class="who">{% avatar request.user %}{{ request.user.display_name }}</span><p>{{ e.mine.text }}</p></li>{% endif %}
+        {% if e.theirs %}<li><span class="who">{% avatar e.theirs.user %}{{ e.theirs.user.display_name }}</span><p>{{ e.theirs.text }}</p></li>
+        {% elif e.waiting %}<li><span class="who">{% avatar partner %}{{ partner.display_name }}</span><p class="star-wait">아직 열리지 않았어요</p></li>{% endif %}
+      </ul>
+      {% if e.mine %}
+      <form method="post" action="{% url 'star_keep' e.mine.pk %}" class="star-keep-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'stars' %}">
+        <button type="submit" class="link-btn star-keep" aria-pressed="{% if e.mine.kept %}true{% else %}false{% endif %}">
+          <svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span>{% if e.mine.kept %}간직했어요{% else %}간직하기{% endif %}</span>
+        </button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="empty card">아직 받은 별의 질문이 없어요. 가끔, 예고 없이 찾아와요.</p>
+{% endif %}
+{% endblock %}
