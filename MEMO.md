@@ -86,6 +86,7 @@
 
 설계 docs/superpowers/specs/2026-12-04-date-question-design.md, 별의 질문 문구 초안 docs/superpowers/specs/2026-12-04-star-questions-draft.md (80개, 사용자가 나중에 고침).
 - [x] 계절·한 해 결산 (계획 docs/superpowers/plans/2026-12-04-recap.md). 모델 변경 없음 → Neon 확인 숫자 그대로. 2026년 한 해 결산은 12/31 에 열린다.
+  - **아직 숨김** (2026-12-07 사용자 결정): `couples/recap.py` 의 `OPEN_FROM` = 2027-02-04(입춘) 전에는 홈 카드·우리 › 결산·결산 주소(404)가 모두 숨는다. 계절 경계도 입춘으로: 겨울 12/1~입춘 전날(2/3), 봄 입춘(2/4)~5/31. 입춘에 2026년 겨울 결산이 홈에 7일 뜨고, 2026년 한 해 결산도 목록에 함께 보인다. 그때 news.py 에 결산 소식을 더한다 (12/7 소식은 뺐다).
   - '새로 칠한 지역' 장면은 '새로 가 본 곳'(새 장소 글)으로 대신함: 지역 판정이 브라우저(coloring-map.js)에 있어서.
 - [x] 다음 날 질문 (2026-12-04, 계획 docs/superpowers/plans/2026-12-04-day-question.md, `couples/dayquestion.py`): 데이트한 날 1~3일 뒤 홈 카드, 한 주 두 날짜, 둘 다 쓰면 함께 열기(4일째부터는 누구에게나), 캘린더 날짜 팝업에서 그날 한 줄 쓰기·고치기. 마이그레이션 `couples.0019_daynote` → **배포 전에 맥에서 `ENV_FILE=.env.neon python web/manage.py migrate`**, Neon 확인 숫자 **59**.
 - [x] 별의 질문 (2026-12-04, 계획 docs/superpowers/plans/2026-12-04-star-question.md, `couples/starquestion.py`, 질문 데이터 `couples/star_questions.py`): 커플마다 주 한 번(자주 만나거나 답이 뜸하면 2주에 한 번) 무작위 요일에 홈 카드, 다음 날 카드가 먼저. 답·건너뛰기는 한 번만(고치기 없음), 간직하기, 우리 › 별의 질문. 마이그레이션 `couples.0020_starnote` → Neon migrate 완료(2026-12-07, 적용 63개·남은 것 0). 배포 2026-12-07.

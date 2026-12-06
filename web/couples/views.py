@@ -153,7 +153,7 @@ def home(request):
             "day_card": day_card,
             # 질문 카드는 한 번에 한 장: 다음 날 카드가 있으면 별의 질문은 그 카드가 사라진 뒤에 뜬다
             "star_card": None if day_card else starquestion.pick_card(couple, user, today),
-            "recap_card": recaps.current_card(couple, today),
+            "recap_card": recaps.current_card(couple, today) if recaps.shown(today) else None,
             "clip_card": _clip_card(couple, user, today),
         },
     )
@@ -230,7 +230,8 @@ def us(request):
     return render(
         request,
         "couples/us.html",
-        {"form": form, "couple": couple, "partner": user.partner, "days": couple.days_together},
+        {"form": form, "couple": couple, "partner": user.partner, "days": couple.days_together,
+         "recaps_shown": recaps.shown(timezone.localdate())},
     )
 
 
@@ -239,16 +240,20 @@ def us(request):
 @login_required
 def recap_list(request):
     """지난 계절·한 해 결산 목록 (우리 › 결산)."""
-    periods = recaps.available(request.user.couple, timezone.localdate())
+    today = timezone.localdate()
+    if not recaps.shown(today):
+        raise Http404
+    periods = recaps.available(request.user.couple, today)
     return render(request, "couples/recaps.html", {"periods": periods})
 
 
 @login_required
 def recap_detail(request, kind, year):
     """한 장씩 넘겨 보는 결산. 아직 안 열렸거나 데이트한 날이 부족하면 404."""
-    if kind not in recaps.KINDS:
+    today = timezone.localdate()
+    if kind not in recaps.KINDS or not recaps.shown(today):
         raise Http404
-    data = recaps.build(request.user.couple, recaps.period_for(kind, year), timezone.localdate())
+    data = recaps.build(request.user.couple, recaps.period_for(kind, year), today)
     if data is None:
         raise Http404
     return render(request, "couples/recap.html", {"recap": data, "period": data.period})

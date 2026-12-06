@@ -22,6 +22,14 @@ NAMES = {"spring": "봄", "summer": "여름", "autumn": "가을", "winter": "겨
 SEASONS = ("spring", "summer", "autumn", "winter")
 MIN_DAYS = 2
 CARD_DAYS = 7
+IPCHUN = (2, 4)  # 입춘: 겨울이 끝나고 봄이 시작되는 날 (해마다 2월 3~5일, 4일로 고정)
+# 결산은 아직 사용자에게 숨긴다. 첫 겨울(2026년 겨울)이 끝나는 2027년 입춘에 처음 보인다 (사용자 결정 2026-12-07).
+OPEN_FROM = date(2027, *IPCHUN)
+
+
+def shown(today):
+    """결산(홈 카드·목록·결산 화면·우리 링크)을 사용자에게 보일 때인지."""
+    return today >= OPEN_FROM
 
 
 @dataclass(frozen=True)
@@ -46,14 +54,19 @@ def period_for(kind, year):
         start, end = date(year, 1, 1), date(year, 12, 31)
         return Period(kind, year, start, end, end, NAMES[kind], f"{year}년")
     if kind == "winter":
-        start, end = date(year, 12, 1), _month_end(year + 1, 2)
+        # 겨울은 12월 1일부터 입춘 전날까지, 봄은 입춘부터 5월 끝까지
+        start, end = date(year, 12, 1), date(year + 1, *IPCHUN) - timedelta(days=1)
+    elif kind == "spring":
+        start, end = date(year, *IPCHUN), _month_end(year, 5)
     else:
-        first = {"spring": 3, "summer": 6, "autumn": 9}[kind]
+        first = {"summer": 6, "autumn": 9}[kind]
         start, end = date(year, first, 1), _month_end(year, first + 2)
     return Period(kind, year, start, end, end + timedelta(days=1), NAMES[kind], f"{year}년 {NAMES[kind]}")
 
 
 def _season_of(day):
+    if day.month == 2:
+        return "spring" if (day.month, day.day) >= IPCHUN else "winter"
     return {12: "winter", 1: "winter", 2: "winter", 3: "spring", 4: "spring", 5: "spring",
             6: "summer", 7: "summer", 8: "summer"}.get(day.month, "autumn")
 

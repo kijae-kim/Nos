@@ -17,6 +17,10 @@ S, E = date(2026, 9, 1), date(2026, 11, 30)
 
 class RecapDataMixin:
     def setUp(self):
+        # 결산 공개일(입춘 2027-02-04) 전이라도 결산 자체를 시험할 수 있게 공개일을 앞당긴다
+        self.open_patch = patch("couples.recap.OPEN_FROM", date(2000, 1, 1))
+        self.open_patch.start()
+        self.addCleanup(patch.stopall)
         self.couple = Couple.objects.create(start_date=date(2025, 1, 1))
         self.a = User.objects.create_user("a", password="pw", couple=self.couple, nickname="하늘")
         self.b = User.objects.create_user("b", password="pw", couple=self.couple, nickname="바다")
@@ -94,14 +98,20 @@ class PeriodTests(TestCase):
         p = period_for("autumn", 2026)
         self.assertEqual((p.start, p.end, p.opens_on, p.title, p.name),
                          (date(2026, 9, 1), date(2026, 11, 30), date(2026, 12, 1), "2026년 가을", "가을"))
-        self.assertEqual((period_for("spring", 2026).start, period_for("spring", 2026).opens_on), (date(2026, 3, 1), date(2026, 6, 1)))
+        # 봄은 입춘(2월 4일)부터
+        self.assertEqual((period_for("spring", 2026).start, period_for("spring", 2026).opens_on), (date(2026, 2, 4), date(2026, 6, 1)))
         self.assertEqual(period_for("summer", 2026).opens_on, date(2026, 9, 1))
 
     def test_winter_crosses_year_and_leap_day(self):
         self.assertEqual(period_for("winter", 2026).start, date(2026, 12, 1))
-        self.assertEqual(period_for("winter", 2026).end, date(2027, 2, 28))
-        self.assertEqual(period_for("winter", 2027).end, date(2028, 2, 29))
-        self.assertEqual(period_for("winter", 2026).opens_on, date(2027, 3, 1))
+        # 겨울은 입춘 전날까지, 입춘에 열린다 (사용자 결정 2026-12-07)
+        self.assertEqual(period_for("winter", 2026).end, date(2027, 2, 3))
+        self.assertEqual(period_for("winter", 2026).opens_on, date(2027, 2, 4))
+
+    def test_ipchun_splits_february(self):
+        from .recap import _season_of
+        self.assertEqual(_season_of(date(2027, 2, 3)), "winter")
+        self.assertEqual(_season_of(date(2027, 2, 4)), "spring")
 
     def test_year_opens_on_last_day(self):
         p = period_for("year", 2026)
@@ -232,3 +242,31 @@ class RecapReviewFixTests(RecapDataMixin, TestCase):
     def test_current_card_outside_window_does_no_queries(self):
         with self.assertNumQueries(0):
             self.assertIsNone(current_card(self.couple, date(2026, 12, 20)))
+
+
+class OpenFromTests(RecapDataMixin, TestCase):
+    """결산은 2027년 입춘(2월 4일)부터 사용자에게 보인다. 그 전에는 홈 카드·목록·결산 화면·우리 링크가 모두 숨는다."""
+
+    def setUp(self):
+        super().setUp()
+        self.open_patch.stop()  # 실제 공개일로
+        self.client.force_login(self.a)
+        self.event(date(2026, 10, 3))  # 2026년 가을·한 해도 날 수는 충분하다 (숨김 때문에만 404)
+        self.event(date(2026, 10, 9))
+        self.event(date(2027, 1, 10))
+        self.event(date(2027, 1, 20))
+
+    def test_hidden_before_ipchun(self):
+        with patch("couples.views.timezone.localdate", return_value=date(2026, 12, 8)):
+            self.assertNotContains(self.client.get(reverse("home")), "도착했어요")
+            self.assertNotContains(self.client.get(reverse("us")), reverse("recaps"))
+            self.assertEqual(self.client.get(reverse("recaps")).status_code, 404)
+            self.assertEqual(self.client.get(reverse("recap", args=["autumn", 2026])).status_code, 404)
+        with patch("couples.views.timezone.localdate", return_value=date(2026, 12, 31)):
+            self.assertEqual(self.client.get(reverse("recap", args=["year", 2026])).status_code, 404)
+
+    def test_winter_opens_on_ipchun(self):
+        with patch("couples.views.timezone.localdate", return_value=date(2027, 2, 4)):
+            self.assertContains(self.client.get(reverse("home")), reverse("recap", args=["winter", 2026]))
+            self.assertContains(self.client.get(reverse("us")), reverse("recaps"))
+            self.assertEqual(self.client.get(reverse("recap", args=["winter", 2026])).status_code, 200)
