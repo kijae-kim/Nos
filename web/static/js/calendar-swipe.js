@@ -1,7 +1,8 @@
 // 폰 달력(templates/couples/calendar.html 의 [data-cal-swipe]) 손짓 두 가지.
 // 1) 좌우로 밀기: 왼쪽으로 밀면 다음 달, 오른쪽으로 밀면 전달. 달력이 손가락을 따라오다 넘어간다.
-//    페이지를 새로 불러오면 서버(싱가포르)를 기다리느라 버벅여서, 앞뒤 달을 미리 받아 두고
-//    달 제목과 날짜 칸만 바꿔 끼운다. 받지 못하면 예전처럼 그 달 주소로 넘어간다.
+//    페이지를 새로 불러오면 서버(싱가포르)를 기다리느라 버벅여서, 앞뒤 달을 미리 받아 날짜 칸 양옆에
+//    붙여 둔다. 밀면 옆 달이 함께 따라 들어오고, 손을 떼면 남은 거리만 미끄러진 뒤 내용을 바꿔 끼운다.
+//    짧게 튕겨도 넘어간다. 받지 못하면 예전처럼 그 달 주소로 넘어간다.
 // 2) 꾹 눌러 끌기: 날짜를 꾹 누른 채 다른 날까지 끌면 그 사이가 칠해지고, 손을 떼면
 //    시작 날 팝업이 끝나는 날을 채운 채 열린다 (6일에서 7일로 끌면 6~7일 일정).
 //    끌지 않고 떼면 예전처럼 그날 팝업. (calendar-popup.js 는 이 달력의 꾹 누르기를 맡지 않는다)
@@ -17,6 +18,7 @@
   var HOLD = 450;      // 꾹 누르기로 보는 시간 (ms)
   var SLOP = 10;       // 이만큼 움직이면 누르기가 아니라 밀기·스크롤
   var TURN = 60;       // 이만큼 밀면 달을 넘긴다
+  var FLICK = .35;     // 짧아도 이보다 빠르게(px/ms) 튕기면 넘긴다
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var t = null; // { x, y, mode: "wait"|"swipe"|"scroll"|"select", from, to, timer }
@@ -40,10 +42,26 @@
     cells.forEach(function (c) { c.classList.remove("range", "range-s", "range-e"); });
     box.classList.remove("selecting");
   }
-  function slide(dx, animate) {
-    grid.style.transition = animate ? "transform .18s ease-out, opacity .18s ease-out" : "none";
-    grid.style.transform = dx ? "translateX(" + dx + "px)" : "";
-    grid.style.opacity = dx ? String(Math.max(.2, 1 - Math.abs(dx) / 360)) : "";
+  // 넘기기: 날짜 칸(grid) 양옆에 전달·다음 달 칸(peek)을 붙여 둔 띠(track)를 손가락으로 민다.
+  // 손을 떼면 남은 거리만 미끄러지고, 끝나면 내용만 바꿔 끼우고 띠를 제자리로 (눈에는 그대로).
+  var GAP = 24; // 카드 안쪽 여백보다 넓게: 가만히 있을 때 옆 달이 비치지 않게
+  var track = document.createElement("div");
+  track.className = "days-track";
+  grid.parentNode.insertBefore(track, grid);
+  track.appendChild(grid);
+  var peek = {};
+  [-1, 1].forEach(function (side) {
+    var el = document.createElement("div");
+    el.className = "days peek";
+    el.setAttribute("aria-hidden", "true");
+    el.inert = true;
+    el.style.transform = "translateX(calc(" + side * 100 + "% + " + side * GAP + "px))";
+    track.appendChild(el);
+    peek[side] = el;
+  });
+  function slide(dx, ms) {
+    track.style.transition = ms ? "transform " + ms + "ms cubic-bezier(.2, .8, .2, 1)" : "none";
+    track.style.transform = dx ? "translateX(" + dx + "px)" : "";
   }
 
   // 앞뒤 달 미리 받기: 주소 → Promise(달 조각)
@@ -66,38 +84,43 @@
       .catch(function (err) { delete pages[abs]; throw err; });
     return pages[abs];
   }
-  function warm() {
-    load(box.dataset.prev).catch(function () {});
-    load(box.dataset.next).catch(function () {});
+  // 옆 달 칸 채우기 (받는 대로)
+  function fillPeek(side) {
+    var url = side > 0 ? box.dataset.next : box.dataset.prev;
+    load(url).then(function (m) {
+      var now = side > 0 ? box.dataset.next : box.dataset.prev;
+      if (new URL(now, location.href).href === m.url) peek[side].innerHTML = m.days;
+    }).catch(function () {});
   }
-  // 첫 화면을 그린 뒤 한가할 때 받는다
-  (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(warm);
+  fillPeek(1);
+  fillPeek(-1);
 
   var turning = false;
   function turn(dir) {
     var url = dir > 0 ? box.dataset.next : box.dataset.prev;
-    var w = grid.offsetWidth;
+    var shift = -dir * (grid.offsetWidth + GAP);
     turning = true;
-    if (!reduce) slide(-dir * w, true);
-    var out = new Promise(function (ok) { setTimeout(ok, reduce ? 0 : 180); });
-    Promise.all([load(url), out]).then(function (res) {
+    var ms = reduce ? 0 : 220;
+    if (ms) slide(shift, ms);
+    var moved = new Promise(function (ok) { setTimeout(ok, ms); });
+    var page = load(url);
+    page.then(function (m) { title.innerHTML = m.title; }).catch(function () {});
+    Promise.all([page, moved]).then(function (res) {
       var m = res[0];
-      title.innerHTML = m.title;
+      var old = grid.innerHTML;
       grid.innerHTML = m.days;
+      peek[-dir].innerHTML = old;
+      peek[dir].innerHTML = "";
+      // 복사해 온 칸에는 이전 칸의 '팝업 붙임' 표시가 남아 있으니 지우고 다시 붙인다
+      grid.querySelectorAll("[data-popup-bound]").forEach(function (c) { c.removeAttribute("data-popup-bound"); });
+      if (window.nosBindDayCells) window.nosBindDayCells(grid);
+      slide(0, 0);
       box.dataset.prev = m.prev;
       box.dataset.next = m.next;
       collect();
-      if (window.nosBindDayCells) window.nosBindDayCells(grid);
       history.replaceState(history.state, "", m.url);
-      if (!reduce) {
-        slide(dir * w * .5, false);
-        void grid.offsetWidth; // 위치를 먼저 잡고 들어오게
-        slide(0, true);
-      } else {
-        slide(0, false);
-      }
       turning = false;
-      warm();
+      fillPeek(dir);
     }).catch(function () { location.href = url; });
   }
 
@@ -105,7 +128,8 @@
     if (e.touches.length !== 1 || turning) { t = null; return; }
     var p = e.touches[0];
     var cell = cellAt(p.clientX, p.clientY);
-    t = { x: p.clientX, y: p.clientY, mode: "wait", from: cell, to: cell, timer: null };
+    t = { x: p.clientX, y: p.clientY, mode: "wait", from: cell, to: cell, timer: null,
+          lx: p.clientX, lt: e.timeStamp, v: 0 };
     if (cell) t.timer = setTimeout(function () {
       if (!t || t.mode !== "wait") return;
       t.mode = "select";
@@ -131,7 +155,10 @@
     }
     if (t.mode === "swipe") {
       e.preventDefault();
-      slide(reduce ? 0 : dx, false);
+      var dt = e.timeStamp - t.lt;
+      if (dt > 0) t.v = (p.clientX - t.lx) / dt;
+      t.lx = p.clientX; t.lt = e.timeStamp;
+      if (!reduce) slide(dx, 0);
     }
   }, { passive: false });
 
@@ -150,15 +177,16 @@
     }
     if (s.mode !== "swipe") return;
     var dx = (e.changedTouches[0] ? e.changedTouches[0].clientX : s.x) - s.x;
-    if (e.type !== "touchcancel" && Math.abs(dx) >= TURN) {
+    var flick = Math.abs(dx) >= 25 && Math.abs(s.v) >= FLICK && (s.v < 0) === (dx < 0);
+    if (e.type !== "touchcancel" && (Math.abs(dx) >= TURN || flick)) {
       turn(dx < 0 ? 1 : -1);
     } else {
-      slide(0, true);
+      slide(0, reduce ? 0 : 180);
     }
   }
   box.addEventListener("touchend", end);
   box.addEventListener("touchcancel", end);
 
   // 뒤로 가기로 돌아왔을 때 밀려 있던 달력을 제자리로
-  window.addEventListener("pageshow", function () { slide(0, false); clearPaint(); });
+  window.addEventListener("pageshow", function () { slide(0, 0); clearPaint(); });
 })();
