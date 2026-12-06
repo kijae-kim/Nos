@@ -199,41 +199,32 @@ class ScreenTests(TestCase):
         Image.new("RGB", (4, 4), (200, 80, 90)).save(buffer, "PNG")
         return SimpleUploadedFile("photo.png", buffer.getvalue(), content_type="image/png")
 
-    def test_photo_upload_shows_the_image_and_creates_album(self):
+    def test_photo_upload_shows_the_image(self):
         with tempfile.TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
             response = self.client.post(
                 reverse("photo_create"),
-                {"image": self.image_file(), "new_album": "성수동 산책", "taken_on": "2026-11-08", "caption": "전시 앞"},
+                {"image": self.image_file(), "taken_on": "2026-11-08", "caption": "전시 앞"},
             )
             photo = Photo.objects.get()
             self.assertRedirects(response, reverse("photo_detail", args=[photo.pk]))
-            self.assertEqual(photo.album.title, "성수동 산책")
+            self.assertIsNone(photo.album)  # 앨범은 고르지 않는다: 캘린더 #태그로 저절로 (tag_albums.py)
             self.assertEqual(photo.uploaded_by, self.a)
             page = self.client.get(reverse("photo_detail", args=[photo.pk]))
             self.assertContains(page, photo.image.url)
             self.assertContains(page, "전시 앞")
 
-    def test_photo_edit_changes_caption_and_album(self):
+    def test_photo_edit_changes_caption(self):
         with tempfile.TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
             self.client.post(reverse("photo_create"), {"image": self.image_file(), "caption": "처음"})
             photo = Photo.objects.get()
-            album = Album.objects.create(couple=self.couple, title="제주 여행")
-            self.client.post(reverse("photo_update", args=[photo.pk]), {"album": album.pk, "caption": "고친 한마디", "taken_on": ""})
+            self.client.post(reverse("photo_update", args=[photo.pk]), {"caption": "고친 한마디", "taken_on": ""})
             photo.refresh_from_db()
-            self.assertEqual((photo.album, photo.caption), (album, "고친 한마디"))
-
-    def test_deleting_album_keeps_photos(self):
-        album = Album.objects.create(couple=self.couple, title="첫 캠핑")
-        with tempfile.TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
-            self.client.post(reverse("photo_create"), {"image": self.image_file(), "album": album.pk})
-            self.client.post(reverse("album_delete", args=[album.pk]))
-        self.assertEqual(Photo.objects.count(), 1)
-        self.assertIsNone(Photo.objects.get().album)
+            self.assertEqual(photo.caption, "고친 한마디")
 
     def test_album_pages_render(self):
         self.assertEqual(self.client.get(reverse("albums")).status_code, 200)
-        album = Album.objects.create(couple=self.couple, title="첫 캠핑")
-        self.assertEqual(self.client.get(reverse("album_detail", args=[album.pk])).status_code, 200)
+        album = Album.objects.create(couple=self.couple, title="첫 캠핑")  # 예전 수동 앨범 주소는 앨범 탭으로
+        self.assertEqual(self.client.get(reverse("album_detail", args=[album.pk])).status_code, 302)
 
 
 class HomeDataTests(TestCase):
@@ -405,21 +396,13 @@ class BatchUploadAndQuotaTests(TestCase):
         data.setdefault("image", _png())
         return self.client.post(reverse("photo_create"), data, HTTP_ACCEPT="application/json")
 
-    def test_json_upload_records_size_and_returns_album(self):
-        response = self.post_photo(new_album="제주", taken_on="2026-10-03")
+    def test_json_upload_records_size(self):
+        response = self.post_photo(taken_on="2026-10-03")
         body = response.json()
         self.assertTrue(body["ok"])
         photo = Photo.objects.get(pk=body["id"])
         self.assertGreater(photo.size, 0)
         self.assertEqual(photo.size, photo.image.size)
-        self.assertEqual(body["album"], photo.album_id)
-
-    def test_following_photos_go_into_the_same_new_album(self):
-        first = self.post_photo(new_album="제주").json()
-        second = self.post_photo(album=str(first["album"])).json()
-        third = self.post_photo(new_album="제주").json()  # 이름으로 다시 보내도 같은 앨범
-        self.assertEqual({first["album"], second["album"], third["album"]}, {first["album"]})
-        self.assertEqual(Album.objects.filter(couple=self.couple).count(), 1)
 
     def test_json_error_when_no_image(self):
         response = self.client.post(reverse("photo_create"), {}, HTTP_ACCEPT="application/json")
@@ -3470,44 +3453,11 @@ class CalendarLabelZoneTests(TestCase):
 
 
 class AlbumCoverTests(TestCase):
-    """앨범 대표 사진: 사진 화면에서 '앨범 대표 사진으로'. 정하지 않으면 예전처럼 최근 사진들."""
+    """예전 수동 앨범의 대표 사진 (화면에서는 숨겼다). 그 사진을 지우면 대표 사진도 비운다."""
 
     setUp = UploadStorageTests.setUp
     tearDown = UploadStorageTests.tearDown
     png = UploadStorageTests.png
-
-    def test_set_cover_from_photo_and_shown_on_album_list(self):
-        album = Album.objects.create(couple=self.couple, title="제주")
-        a = Photo.objects.create(couple=self.couple, uploaded_by=self.user, image=self.png(), album=album)
-        b = Photo.objects.create(couple=self.couple, uploaded_by=self.user, image=self.png(), album=album)
-        html = self.client.get(reverse("photo_detail", args=[a.pk])).content.decode()
-        self.assertIn(reverse("photo_set_cover", args=[a.pk]), html)
-        self.assertIn("앨범 대표 사진으로", html)
-        self.client.post(reverse("photo_set_cover", args=[a.pk]))
-        album.refresh_from_db()
-        self.assertEqual(album.cover, a)
-        self.assertIn("대표 사진이에요", self.client.get(reverse("photo_detail", args=[a.pk])).content.decode())
-        res = self.client.get(reverse("albums"))
-        self.assertContains(res, 'class="cover one"')
-        self.assertEqual(res.context["albums"][0].cover_photo, a)
-        self.assertIsNotNone(b)
-
-    def test_cover_ignored_when_photo_left_album_and_rules(self):
-        album = Album.objects.create(couple=self.couple, title="제주")
-        other = Album.objects.create(couple=self.couple, title="부산")
-        a = Photo.objects.create(couple=self.couple, uploaded_by=self.user, image=self.png(), album=album)
-        album.cover = a
-        album.save()
-        Photo.objects.filter(pk=a.pk).update(album=other)  # 다른 앨범으로 옮김
-        album.refresh_from_db()
-        self.assertIsNone(album.cover_photo)
-        loose = Photo.objects.create(couple=self.couple, uploaded_by=self.user, image=self.png())
-        self.assertNotIn("앨범 대표 사진으로", self.client.get(reverse("photo_detail", args=[loose.pk])).content.decode())
-        self.assertEqual(self.client.get(reverse("photo_set_cover", args=[a.pk])).status_code, 405)
-        stranger_couple = Couple.objects.create()
-        stranger = User.objects.create_user("z", password="pw", couple=stranger_couple)
-        self.client.force_login(stranger)
-        self.assertEqual(self.client.post(reverse("photo_set_cover", args=[a.pk])).status_code, 404)
 
     def test_deleting_cover_photo_clears_cover(self):
         album = Album.objects.create(couple=self.couple, title="제주")
@@ -3520,7 +3470,7 @@ class AlbumCoverTests(TestCase):
 
 
 class PhotoSwipeTests(TestCase):
-    """사진을 옆으로 넘겨 보기: 연 곳(전체 사진·앨범)의 순서대로, 뒤로는 연 곳으로."""
+    """사진을 옆으로 넘겨 보기: 연 곳(전체 사진·태그 앨범)의 순서대로, 뒤로는 연 곳으로. 태그 앨범은 test_tag_albums.py"""
 
     setUp = UploadStorageTests.setUp
     tearDown = UploadStorageTests.tearDown
@@ -3545,31 +3495,18 @@ class PhotoSwipeTests(TestCase):
         first = self.client.get(reverse("photo_detail", args=[grid[0]]) + "?from=all").context
         self.assertIsNone(first["prev_url"])
 
-    def test_from_album_stays_in_album(self):
-        album = Album.objects.create(couple=self.couple, title="제주")
-        inside = self.make(2, album=album)
-        self.make(2)  # 앨범 밖
-        order = [p.pk for p in self.client.get(reverse("album_detail", args=[album.pk])).context["photos"]]
-        ctx = self.client.get(reverse("photo_detail", args=[order[0]]) + "?from=album").context
-        self.assertEqual(ctx["next_url"], reverse("photo_detail", args=[order[1]]) + "?from=album")
-        self.assertIsNone(ctx["prev_url"])
-        self.assertEqual(ctx["back_url"], reverse("album_detail", args=[album.pk]))
-        self.assertEqual(len(inside), 2)
-
     def test_grid_links_carry_from(self):
         album = Album.objects.create(couple=self.couple, title="제주")
         (p,) = self.make(1, album=album)
         self.assertContains(self.client.get(reverse("albums")), reverse("photo_detail", args=[p.pk]) + "?from=all")
-        self.assertContains(self.client.get(reverse("album_detail", args=[album.pk])), reverse("photo_detail", args=[p.pk]) + "?from=album")
         html = self.client.get(reverse("photo_detail", args=[p.pk]) + "?from=all").content.decode()
         self.assertIn("data-photo-swipe", html)
 
     def test_strip_lists_neighbors_for_in_page_swipe(self):
         """넘길 때 화면을 다시 받지 않도록 앞뒤 두 장까지의 주소·사진을 함께 내려준다."""
-        album = Album.objects.create(couple=self.couple, title="제주")
-        self.make(6, album=album)
-        order = [p.pk for p in self.client.get(reverse("album_detail", args=[album.pk])).context["photos"]]
-        page = lambda pk: reverse("photo_detail", args=[pk]) + "?from=album"
+        self.make(6)
+        order = [p.pk for g in self.client.get(reverse("albums")).context["photo_groups"] for p in g["photos"]]
+        page = lambda pk: reverse("photo_detail", args=[pk]) + "?from=all"
         strip = self.client.get(page(order[2])).context["strip"]
         self.assertEqual([s["page"] for s in strip], [page(pk) for pk in order[0:5]])
         mid = strip[2]

@@ -6,7 +6,7 @@ from config.fields import TypedDateField
 from . import quota
 from .geo import clean_coords, gps_from_image
 from .places import link_photo
-from .models import CODE_LENGTH, COLOR_CHOICES, Album, Label, Photo, Taste, TasteComment, WishList, WishPlace
+from .models import CODE_LENGTH, COLOR_CHOICES, Label, Photo, Taste, TasteComment, WishList, WishPlace
 from .storage import ImageUploadField, delete_file
 
 
@@ -220,13 +220,6 @@ class PlaceForm(TasteForm):
         return place
 
 
-class AlbumForm(forms.ModelForm):
-    class Meta:
-        model = Album
-        fields = ["title"]
-        widgets = {"title": forms.TextInput(attrs={"placeholder": "예: 성수동 산책"})}
-
-
 class TasteCommentForm(forms.Form):
     text = forms.CharField(
         label="댓글",
@@ -244,8 +237,6 @@ class TasteCommentForm(forms.Form):
 
 class PhotoForm(forms.ModelForm):
     image = ImageUploadField(label="사진", widget=forms.FileInput(attrs={"accept": "image/*"}))
-    album = forms.ModelChoiceField(label="앨범", queryset=Album.objects.none(), required=False, empty_label="앨범 없이", widget=forms.RadioSelect)
-    new_album = forms.CharField(label="새 앨범 이름", max_length=50, required=False, widget=forms.TextInput(attrs={"placeholder": "새 앨범을 만들려면 적어 주세요"}))
     taken_on = forms.DateField(label="찍은 날", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
     # 브라우저가 줄이기 전에 읽은 촬영 위치 (app.js). 없으면 서버가 사진에서 읽는다.
     latitude = forms.CharField(required=False, widget=forms.HiddenInput)
@@ -255,7 +246,8 @@ class PhotoForm(forms.ModelForm):
 
     class Meta:
         model = Photo
-        fields = ["image", "album", "taken_on", "caption"]
+        # 앨범은 고르지 않는다: 캘린더 #태그 일정 날짜로 저절로 모인다 (couples/tag_albums.py)
+        fields = ["image", "taken_on", "caption"]
         widgets = {
             "image": forms.FileInput(attrs={"accept": "image/*"}),
             "caption": forms.Textarea(attrs={"rows": 3, "placeholder": "이날을 한 줄로 남겨 보세요"}),
@@ -265,7 +257,6 @@ class PhotoForm(forms.ModelForm):
     def __init__(self, *args, couple=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.couple = couple
-        self.fields["album"].queryset = Album.objects.filter(couple=couple) if couple else Album.objects.none()
         # 검사하면서 새 사진이 인스턴스에 들어가므로, 바꾸기 전 이름을 미리 적어 둔다
         self.old_image_name = self.instance.image.name if self.instance.pk else None
         if self.instance.pk is None:
@@ -282,8 +273,6 @@ class PhotoForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
-        if cleaned.get("album") and cleaned.get("new_album"):
-            self.add_error("new_album", "앨범은 하나만 고를 수 있어요. 새 앨범을 만들거나 기존 앨범을 고르세요.")
         new_file = cleaned.get("image")
         if self.couple is not None and "image" in self.changed_data and new_file:
             reason = quota.problem(self.couple, new_file.size, self.instance.size if self.instance.pk else 0, with_thumb=True)
@@ -298,9 +287,6 @@ class PhotoForm(forms.ModelForm):
         photo.couple = couple
         if photo.pk is None:
             photo.uploaded_by = user
-        name = self.cleaned_data.get("new_album", "").strip()
-        if name:
-            photo.album, _ = Album.objects.get_or_create(couple=couple, title=name)
         if "image" in self.changed_data and self.cleaned_data.get("image"):
             new_file = self.cleaned_data["image"]
             photo.size = new_file.size

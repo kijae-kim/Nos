@@ -666,6 +666,12 @@ html:has(.cam), html:has(.player) { overflow: hidden; }
 .album strong { font-size: 15px; font-weight: 600; display: block; }
 .album small { font-size: 11px; color: var(--muted); }
 .album-text { display: grid; }
+/* 태그 앨범: 이름 앞에 태그 색 점, 앨범 화면 위에 그 태그 일정들 */
+.album .tag-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 2px; }
+.tag-album-events { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.tag-album-event { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); background: var(--tile); border-radius: 999px; padding: 6px 12px; }
+.tag-album-event::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); margin-right: 2px; }
+.tag-album-event b { color: var(--text); font-weight: 600; margin-right: 2px; }
 .month-label { font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 2px 8px; }
 .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .photos .tile { aspect-ratio: 1; border-radius: 12px; overflow: hidden; display: block; }

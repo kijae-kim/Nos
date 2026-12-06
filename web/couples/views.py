@@ -25,12 +25,12 @@ from anniversaries import services as anniversary_services
 from memos.board import MEMO_CATEGORY, board_url as memo_board_url
 from memos.models import Memo
 
-from . import clips, dayquestion, ics, starquestion, linkpreview, places, placesearch, quickparse, quota, recap as recaps, services
+from . import clips, dayquestion, ics, starquestion, linkpreview, places, placesearch, quickparse, quota, recap as recaps, services, tag_albums
 from .storage import MAX_IMAGE_BYTES, delete_file
 from .forms import (
-    AlbumForm, CreateForm, EventForm, JoinForm, LabelForm, MomentForm, QuickEventForm, PhotoForm, PlaceForm, ProfileForm, TasteCommentForm, WishListForm, WishPlaceForm,
+    CreateForm, EventForm, JoinForm, LabelForm, MomentForm, QuickEventForm, PhotoForm, PlaceForm, ProfileForm, TasteCommentForm, WishListForm, WishPlaceForm,
 )
-from .models import Album, CalendarFeed, Couple, DayClip, DayCover, DayNote, Event, StarNote, Label, Photo, RegionMark, Taste, TasteComment, TasteLike, WishList, WishPlace
+from .models import CalendarFeed, Couple, DayClip, DayCover, DayNote, Event, StarNote, Label, Photo, RegionMark, Taste, TasteComment, TasteLike, WishList, WishPlace
 
 
 def _render_connect(request, create_form=None, join_form=None):
@@ -1297,14 +1297,15 @@ def album(request):
     couple = request.user.couple
     _uploaded_notice(request)
     today = timezone.localdate()
-    photos = list(couple.photos.select_related("album"))
+    photos = list(couple.photos.all())
     by_month = _photos_by_month(photos)
     return render(
         request,
         "couples/album.html",
         {
-            "albums": couple.albums.select_related("cover").prefetch_related("photos"),
-            "unassigned_count": couple.photos.filter(album__isnull=True).count(),
+            "albums": tag_albums.for_couple(couple),
+            # ?tab=albums 로 오면 앨범 쪽을 먼저 연다 (태그 앨범에서 돌아올 때)
+            "tab_albums": request.GET.get("tab") == "albums",
             "memory": _memory(couple, today),
             "photo_groups": [{"month": m, "photos": ps} for m, ps in by_month.items()],
             "has_photos": bool(photos),
@@ -1314,26 +1315,17 @@ def album(request):
 
 
 @login_required
-def album_detail(request, pk):
+def tag_album(request, pk):
+    """태그 앨범 하나: 그 #태그 일정들과 그 날짜에 찍은 사진."""
     couple = request.user.couple
-    album = get_object_or_404(Album, pk=pk, couple=couple)
-    if request.method == "GET":
-        _uploaded_notice(request)
-    form = AlbumForm(request.POST or None, instance=album)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "앨범 이름을 바꿨어요.")
-        return redirect("album_detail", pk=album.pk)
-    return render(request, "couples/album_detail.html", {"album": album, "form": form, "photos": album.photos.all()})
+    label = get_object_or_404(Label, pk=pk, couple=couple, kind=Label.TAG)
+    return render(request, "couples/tag_album.html", {"album": tag_albums.one(couple, label)})
 
 
 @login_required
-@require_POST
-def album_delete(request, pk):
-    """앨범만 지운다. 안에 있던 사진은 '앨범 없음'으로 남는다."""
-    get_object_or_404(Album, pk=pk, couple=request.user.couple).delete()
-    messages.success(request, "앨범을 삭제했어요. 사진은 그대로 남아 있어요.")
-    return redirect("albums")
+def album_detail(request, pk):
+    """예전 수동 앨범 주소. 앨범은 이제 캘린더 #태그로 저절로 생겨서, 앨범 탭으로 보낸다."""
+    return redirect(reverse("albums") + "?tab=albums")
 
 
 def _wants_json(request):
@@ -1350,7 +1342,7 @@ def photo_create(request):
         if form.is_valid():
             photo = form.save_for(couple, request.user)
             if _wants_json(request):
-                return JsonResponse({"ok": True, "id": photo.pk, "album": photo.album_id})
+                return JsonResponse({"ok": True, "id": photo.pk})
             messages.success(request, "사진을 올렸어요.")
             return redirect("photo_detail", pk=photo.pk)
         if _wants_json(request):
@@ -1362,7 +1354,6 @@ def photo_create(request):
         {
             "form": form,
             "photo": None,
-            "albums": couple.albums.all(),
             "room": quota.room_for(couple),
             "max_bytes": MAX_IMAGE_BYTES,
             "drive_picker": settings.DRIVE_PICKER,
@@ -1416,20 +1407,23 @@ def photo_set_day_cover(request, pk):
 
 @login_required
 def photo_detail(request, pk):
-    """사진 하나. ?from=all(전체 사진)·album(그 앨범)이면 그 화면 순서대로 옆으로 넘기고, 뒤로는 그 화면으로."""
+    """사진 하나. ?from=all(전체 사진)·tag(그 태그 앨범, &tag=)이면 그 화면 순서대로 옆으로 넘기고, 뒤로는 그 화면으로."""
     couple = request.user.couple
-    photo = get_object_or_404(Photo.objects.select_related("album", "uploaded_by", "place"), pk=pk, couple=couple)
+    photo = get_object_or_404(Photo.objects.select_related("uploaded_by", "place"), pk=pk, couple=couple)
     origin = request.GET.get("from")
-    if origin == "album" and photo.album_id:
-        order = list(photo.album.photos.values_list("pk", flat=True))
-        back_url = reverse("album_detail", args=[photo.album_id])
+    tag = request.GET.get("tag", "")
+    label = Label.objects.filter(pk=tag, couple=couple, kind=Label.TAG).first() if tag.isdigit() else None
+    if origin == "tag" and label:
+        order = [p.pk for p in tag_albums.one(couple, label).photos]
+        back_url = reverse("tag_album", args=[label.pk])
+        origin = f"tag&tag={label.pk}"
     elif origin == "all":
         photos = list(couple.photos.only("pk", "taken_on", "created_at"))
         order = [p.pk for group in _photos_by_month(photos).values() for p in group]
         back_url = reverse("albums")
     else:  # 지도·장소 등 다른 곳에서 열면 넘기지 않고, 뒤로는 예전처럼
         origin, order = None, []
-        back_url = reverse("album_detail", args=[photo.album_id]) if photo.album_id else reverse("albums")
+        back_url = reverse("albums")
     prev_url = next_url = position = None
     strip = []
     if origin and photo.pk in order:
@@ -1448,17 +1442,8 @@ def photo_detail(request, pk):
         "photo": photo, "back_url": back_url, "prev_url": prev_url, "next_url": next_url,
         "position": position, "strip": strip,
         "is_day_cover": DayCover.objects.filter(couple=couple, date=photo.shot_date, photo=photo).exists(),
+        "tags": tag_albums.tags_on(couple, photo.shot_date),
     })
-
-
-@login_required
-@require_POST
-def photo_set_cover(request, pk):
-    """이 사진을 앨범 대표 사진으로."""
-    photo = get_object_or_404(Photo, pk=pk, couple=request.user.couple, album__isnull=False)
-    Album.objects.filter(pk=photo.album_id, couple=request.user.couple).update(cover=photo)
-    messages.success(request, "앨범 대표 사진으로 정했어요.")
-    return redirect("photo_detail", pk=photo.pk)
 
 
 @login_required
@@ -1470,7 +1455,7 @@ def photo_update(request, pk):
         form.save_for(couple, request.user)
         messages.success(request, "사진 정보를 고쳤어요.")
         return redirect("photo_detail", pk=photo.pk)
-    return render(request, "couples/photo_form.html", {"form": form, "photo": photo, "albums": couple.albums.all()})
+    return render(request, "couples/photo_form.html", {"form": form, "photo": photo})
 
 
 @login_required

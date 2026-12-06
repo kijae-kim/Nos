@@ -1,0 +1,26 @@
+{% extends "layout_app.html" %}
+{% block head_title %}#{{ album.label.name }} · {{ APP_NAME }}{% endblock %}
+{% block header %}
+<header class="row-between bar-head">
+  <a class="circle" href="{% url 'albums' %}?tab=albums" aria-label="뒤로"><svg class="i"><use href="#i-left"/></svg></a>
+  <h1 class="bar-title">#{{ album.label.name }}</h1>
+  <span class="spacer"></span>
+</header>
+{% endblock %}
+{% block content %}
+{# 태그 앨범: 이 #태그 일정들의 날짜에 찍은 사진이 저절로 모인다 (couples/tag_albums.py) #}
+{% if album.events %}
+  <div class="tag-album-events" style="--c: var(--{{ album.label.color }})">
+    {% for e in album.events %}
+      <span class="tag-album-event"><b>{{ e.title }}</b> {{ e.date|date:"n월 j일" }}{% if e.end_date %}~{{ e.end_date|date:"n월 j일" }}{% endif %}</span>
+    {% endfor %}
+  </div>
+{% endif %}
+<div class="photos">
+  {% for p in album.photos %}
+    <a class="tile" href="{% url 'photo_detail' p.pk %}?from=tag&amp;tag={{ album.label.pk }}" aria-label="{{ p.caption|default:'사진' }} 보기"><img src="{{ p.thumb_url }}" loading="lazy" decoding="async" alt=""></a>
+  {% empty %}
+    <p class="empty wide-empty">이 태그 일정 날에 찍은 사진이 아직 없어요.</p>
+  {% endfor %}
+</div>
+{% endblock %}

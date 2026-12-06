@@ -63,12 +63,11 @@ urlpatterns = [
     path("tastes/comments/<int:pk>/delete/", views.taste_comment_delete, name="taste_comment_delete"),
     # 앨범
     path("albums/", views.album, name="albums"),
-    path("albums/<int:pk>/", views.album_detail, name="album_detail"),
-    path("albums/<int:pk>/delete/", views.album_delete, name="album_delete"),
+    path("albums/tag/<int:pk>/", views.tag_album, name="tag_album"),
+    path("albums/<int:pk>/", views.album_detail, name="album_detail"),  # 예전 수동 앨범 주소 → 앨범 탭
     path("albums/photos/new/", views.photo_create, name="photo_create"),
     path("albums/photos/<int:pk>/", views.photo_detail, name="photo_detail"),
     path("albums/photos/<int:pk>/edit/", views.photo_update, name="photo_update"),
     path("albums/photos/<int:pk>/delete/", views.photo_delete, name="photo_delete"),
-    path("albums/photos/<int:pk>/cover/", views.photo_set_cover, name="photo_set_cover"),
     path("albums/photos/<int:pk>/day-cover/", views.photo_set_day_cover, name="photo_set_day_cover"),
 ]
