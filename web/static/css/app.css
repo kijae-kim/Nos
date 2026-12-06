@@ -572,6 +572,11 @@ a.label-chip:active { transform: scale(.94); }
   margin: auto auto 0; border-radius: 26px 26px 0 0; box-shadow: var(--shadow); overflow: auto; }
 .day-sheet::backdrop { background: var(--scrim); }
 html.sheet-open, html.sheet-open body { overflow: hidden; } /* 팝업이 열린 동안 뒤 화면 스크롤 막기 */
+/* 아이폰: body 를 지금 자리에 못 박는다 (top 은 calendar-popup.js 가 넣는다) */
+html.sheet-open body { position: fixed; left: 0; right: 0; width: 100%; }
+/* 판 안에서 끝까지 당겨도 뒤 화면으로 스크롤이 넘어가지 않게 */
+.day-sheet { overscroll-behavior: contain; }
+html:has(.app.in-sheet), html:has(.app.in-sheet) body { overscroll-behavior: none; }
 .day-sheet[open] { animation: sheet-up .28s var(--ease); }
 @keyframes sheet-up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 .day-sheet-body { padding: 18px 20px calc(20px + env(safe-area-inset-bottom)); }
