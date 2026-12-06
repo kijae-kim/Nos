@@ -571,12 +571,17 @@ a.label-chip:active { transform: scale(.94); }
 .day-sheet { border: 0; padding: 0; background: var(--surface); color: var(--text); width: 100%; max-width: 480px; max-height: 88dvh;
   margin: auto auto 0; border-radius: 26px 26px 0 0; box-shadow: var(--shadow); overflow: auto; }
 .day-sheet::backdrop { background: var(--scrim); }
-html.sheet-open, html.sheet-open body { overflow: hidden; } /* 팝업이 열린 동안 뒤 화면 스크롤 막기 */
-/* 아이폰: body 를 지금 자리에 못 박는다 (top 은 calendar-popup.js 가 넣는다) */
-html.sheet-open body { position: fixed; left: 0; right: 0; width: 100%; }
-/* 판 안에서 끝까지 당겨도 뒤 화면으로 스크롤이 넘어가지 않게 */
-.day-sheet { overscroll-behavior: contain; }
-html:has(.app.in-sheet), html:has(.app.in-sheet) body { overscroll-behavior: none; }
+/* 떠 있는 창(dialog)이 열린 동안 뒤 화면 고정: body 를 지금 자리에 못 박는다 (top 은 app.js 가 넣는다) */
+html.scroll-locked, html.scroll-locked body { overflow: hidden; }
+html.scroll-locked body { position: fixed; left: 0; right: 0; width: 100%; }
+/* 창 안·안쪽 목록에서 끝까지 당겨도 스크롤이 뒤 화면으로 넘어가지 않게 */
+dialog, .pick-results, .pick-photos { overscroll-behavior: contain; }
+/* 가로로 미는 줄: 끝에서 더 밀어도 화면 전체가 밀리거나 뒤로 가기가 되지 않게 */
+.label-strip, .cats, .photo-strip, .tutorial-track, .clip-strip { overscroll-behavior-x: contain; }
+/* 판 안(iframe) 화면과 꽉 찬 화면(카메라·영상)은 바깥으로 튕기지 않게 */
+html:has(.app.in-sheet), html:has(.app.in-sheet) body,
+html:has(.cam), html:has(.cam) body, html:has(.player), html:has(.player) body { overscroll-behavior: none; }
+html:has(.cam), html:has(.player) { overflow: hidden; }
 .day-sheet[open] { animation: sheet-up .28s var(--ease); }
 @keyframes sheet-up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 .day-sheet-body { padding: 18px 20px calc(20px + env(safe-area-inset-bottom)); }

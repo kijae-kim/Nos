@@ -10,6 +10,30 @@
       else localStorage.setItem(key, value);
     } catch (e) {}
   };
+  // ---------- 떠 있는 창이 열린 동안 뒤 화면 고정 ----------
+  // 판·팝업·확인 창(dialog)이 하나라도 열려 있으면 뒤 화면을 지금 자리에 못 박는다. 아이폰은 overflow: hidden
+  // 만으로는 손가락 스크롤이 막히지 않아, 창 안에서 끝까지 당기거나 사진 고르기를 취소하면 뒤가 움직였다.
+  // 새 dialog 도 따로 할 일 없이 여기에 걸린다 (열림 속성을 지켜본다).
+  (function () {
+    var lockedY = null;
+    function sync() {
+      var any = !!document.querySelector("dialog[open]");
+      if (any && lockedY === null) {
+        lockedY = window.scrollY;
+        document.body.style.top = -lockedY + "px";
+        root.classList.add("scroll-locked");
+      } else if (!any && lockedY !== null) {
+        root.classList.remove("scroll-locked");
+        document.body.style.top = "";
+        window.scrollTo(0, lockedY);
+        lockedY = null;
+      }
+    }
+    new MutationObserver(function (list) {
+      for (var i = 0; i < list.length; i++) if (list[i].target.nodeName === "DIALOG") return sync();
+    }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["open"] });
+    sync();
+  })();
   var csrfToken = function () {
     var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
     return m ? decodeURIComponent(m[1]) : "";
