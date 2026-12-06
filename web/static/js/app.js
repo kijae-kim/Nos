@@ -178,9 +178,9 @@
     });
   }
 
-  // 큰 사진은 올리기 전에 줄인다: 긴 변 2560px, JPEG. 배포 서버는 요청 하나에 4.5MB까지만 받는다.
+  // 큰 사진은 올리기 전에 줄인다: 긴 변 2048px, JPEG (폰 화면을 꽉 채우고도 남는 크기, 파일이 작아 빨리 올라간다). 배포 서버는 요청 하나에 4.5MB까지만 받는다.
   // 줄이면서 위치 같은 촬영 정보도 빠진다. 줄일 수 없거나 줄여도 크지 않으면 원본을 그대로 쓴다.
-  var SHRINK_ABOVE = 1.5 * 1024 * 1024, MAX_EDGE = 2560;
+  var SHRINK_ABOVE = 1.5 * 1024 * 1024, MAX_EDGE = 2048;
   function shrinkImage(file) {
     return new Promise(function (resolve) {
       if (file.size <= SHRINK_ABOVE || file.type === "image/gif") return resolve(file);
@@ -198,6 +198,7 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         canvas.toBlob(function (blob) {
+          canvas.width = canvas.height = 0; // 폰 메모리: 다 쓴 캔버스는 바로 비운다 (여러 장을 겹쳐 준비하므로)
           if (!blob || blob.size >= file.size) return resolve(file);
           var name = file.name.replace(/\.[^.]+$/, "") + ".jpg";
           resolve(new File([blob], name, { type: "image/jpeg", lastModified: file.lastModified }));
@@ -920,7 +921,7 @@
   window.addEventListener("pageshow", hideLoader); // 뒤로 가기로 돌아왔을 때
 
   // ---------- 사진 여러 장 올리기 ----------
-  // 고른 사진을 한 장씩 줄여서 따로 보낸다. 배포 서버는 요청 하나에 4.5MB까지만 받기 때문이다.
+  // 고른 사진을 한 장씩 줄여서 따로 보낸다 (세 장까지 동시에). 배포 서버는 요청 하나에 4.5MB까지만 받기 때문이다.
   // 찍은 날은 사진의 촬영 정보(EXIF)에서 읽는다. 줄이면 그 정보가 빠지므로 줄이기 전에 읽는다.
   function readTakenDate(file) {
     return new Promise(function (resolve) {
@@ -1064,30 +1065,62 @@
       };
       tick();
 
-      (function next(i) {
-        if (i >= queue.length || stopped) return finish();
+      // 빠르게: 사진 준비(날짜·위치 읽기, 줄이기)는 폰 메모리를 생각해 한 장씩 차례로 하되 올리기와 겹치게 미리 하고,
+      // 올리기는 PARALLEL 장까지 동시에 보낸다. 새 앨범을 만들 때는 첫 장이 앨범을 만든 뒤에야 나머지를 보낸다
+      // (동시에 보내면 같은 이름 앨범이 둘 생길 수 있다).
+      var PARALLEL = 3;
+      var newAlbum = String(base.get("new_album") || "").trim();
+      // 준비는 두 장까지 겹쳐 한다 (JPEG 로 다시 만드는 데 시간이 가장 많이 든다). 순서대로 자리를 받는다.
+      var PREP = 2, prepping = 0, waiting = [];
+      var takeSlot = function () {
+        return new Promise(function (ok) { if (prepping < PREP) { prepping++; ok(); } else waiting.push(ok); });
+      };
+      var freeSlot = function () { var nextOne = waiting.shift(); if (nextOne) nextOne(); else prepping--; };
+      var prepared = [];
+      var prepare = function (i) {
+        if (i >= queue.length) return null;
+        if (!prepared[i]) {
+          var item = queue[i];
+          prepared[i] = takeSlot().then(function () {
+            if (stopped) return null;
+            return Promise.all([readTakenDate(item.file), readLocation(item.file)]).then(function (meta) {
+              return shrinkImage(item.file).then(function (ready) { return { ready: ready, taken: meta[0], loc: meta[1] }; });
+            });
+          }).then(function (r) { freeSlot(); return r; });
+        }
+        return prepared[i];
+      };
+      var send = function (item, r) {
+        if (!r) return null; // 한도에 걸려 멈춘 뒤라 보내지 않는다
+        if (r.ready.size > maxBytes) return { ok: false, error: "사진이 너무 커요 (" + sizeText(r.ready.size) + "). " + sizeText(maxBytes) + " 이하로 골라 주세요." };
+        var data = new FormData();
+        base.forEach(function (value, key) { data.append(key, value); });
+        if (albumId) { data.set("album", albumId); data.delete("new_album"); } // 새 앨범은 첫 장 때 만들어진다
+        if (!chosenDate && r.taken) data.set("taken_on", r.taken);
+        data.set("latitude", r.loc ? String(r.loc.lat) : "");
+        data.set("longitude", r.loc ? String(r.loc.lng) : "");
+        if (items.length > 1) data.delete("caption");
+        data.append("image", r.ready, r.ready.name);
+        setState(item, "work", "올리는 중");
+        return fetch(form.getAttribute("action") || location.href, {
+          method: "POST", body: data, credentials: "same-origin", headers: { Accept: "application/json" }
+        }).then(function (res) {
+          return res.json().catch(function () { return { ok: false, error: "서버가 답하지 않았어요 (" + res.status + "). 잠시 뒤 다시 해 주세요." }; });
+        });
+      };
+      var cursor = 0, active = 0, ended = false;
+      var limit = function () { return newAlbum && !albumId ? 1 : PARALLEL; };
+      var start = function (i) {
         var item = queue[i];
+        active++;
         setState(item, "work", "준비 중");
-        Promise.all([readTakenDate(item.file), readLocation(item.file)]).then(function (meta) {
-          return shrinkImage(item.file).then(function (ready) { return { ready: ready, taken: meta[0], loc: meta[1] }; });
-        }).then(function (r) {
-          if (r.ready.size > maxBytes) return { ok: false, error: "사진이 너무 커요 (" + sizeText(r.ready.size) + "). " + sizeText(maxBytes) + " 이하로 골라 주세요." };
-          var data = new FormData();
-          base.forEach(function (value, key) { data.append(key, value); });
-          if (albumId) { data.set("album", albumId); data.delete("new_album"); } // 새 앨범은 첫 장 때 만들어진다
-          if (!chosenDate && r.taken) data.set("taken_on", r.taken);
-          data.set("latitude", r.loc ? String(r.loc.lat) : "");
-          data.set("longitude", r.loc ? String(r.loc.lng) : "");
-          if (items.length > 1) data.delete("caption");
-          data.append("image", r.ready, r.ready.name);
-          setState(item, "work", "올리는 중");
-          return fetch(form.getAttribute("action") || location.href, {
-            method: "POST", body: data, credentials: "same-origin", headers: { Accept: "application/json" }
-          }).then(function (res) {
-            return res.json().catch(function () { return { ok: false, error: "서버가 답하지 않았어요 (" + res.status + "). 잠시 뒤 다시 해 주세요." }; });
-          });
+        prepare(i).then(function (r) {
+          prepare(i + 1); // 이 사진을 올리는 동안 다음 사진을 준비해 둔다
+          return send(item, r);
         }).then(function (result) {
-          if (result.ok) {
+          if (!result) {
+            setState(item, "wait", "대기");
+          } else if (result.ok) {
             done++;
             setState(item, "done", "완료");
             if (result.album) albumId = String(result.album);
@@ -1097,10 +1130,17 @@
         }).catch(function () {
           fail(item, "인터넷 연결을 확인해 주세요.");
         }).then(function () {
+          prepared[i] = true; // 다 쓴 사진 조각은 놓아 준다
+          active--;
           tick();
-          next(i + 1);
+          pump();
         });
-      })(0);
+      };
+      var pump = function () {
+        while (!stopped && active < limit() && cursor < queue.length) start(cursor++);
+        if (!active && (stopped || cursor >= queue.length) && !ended) { ended = true; finish(); }
+      };
+      pump();
 
       function finish() {
         running = false;
