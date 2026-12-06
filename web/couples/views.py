@@ -844,6 +844,7 @@ def taste(request):
             "who": who,
             "who_label": who_label,
             "who_next_query": who_next_query,
+            "partner": partner,
         },
     )
 

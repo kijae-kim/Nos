@@ -484,7 +484,7 @@
         var card = form.closest(".post");
         var line = card && card.querySelector("[data-like-line]");
         if (line) {
-          line.querySelector("[data-like-count]").textContent = data.count;
+          line.textContent = data.count ? data.text : "";
           line.hidden = !data.count;
         }
         if (data.liked && !reduceMotion()) {

@@ -156,7 +156,8 @@
         <a class="post-act" href="{{ detail_url }}#comments" aria-label="댓글 달기"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg></a>
       </div>
       <a class="post-body" href="{{ detail_url }}">
-        <span class="post-likes"{% if not t.like_count %} hidden{% endif %} data-like-line>좋아요 <b data-like-count>{{ t.like_count }}</b>개</span>
+        {% comment %}두 사람만 쓰니 좋아요 숫자 대신 누가 좋아했는지만 (_like_text 와 같은 말){% endcomment %}
+          <span class="post-likes"{% if not t.like_count %} hidden{% endif %} data-like-line>{% if t.like_count >= 2 %}둘 다 좋아해요{% elif t.liked %}내가 좋아해요{% elif t.like_count %}{{ partner.display_name|default:"상대" }}님이 좋아해요{% endif %}</span>
         <h3>{{ t.title }}</h3>
         {% if t.comment and t.image or t.comment and t.preview_image %}<p>{{ t.comment|truncatechars:90 }}</p>{% endif %}
         {% if t.comment_count %}<small class="post-more">댓글 {{ t.comment_count }}개 모두 보기</small>{% endif %}

@@ -55,9 +55,24 @@ class FeedCardTests(TestCase):
         c = self.card(self.feed(), "밤편지")
         self.assertIn(f'action="{reverse("taste_like", args=[t.pk])}"', c)
         self.assertIn("data-like", c)
-        self.assertRegex(c, r"좋아요 <b data-like-count>1</b>개")
+        self.assertIn("바다님이 좋아해요", c)
         res = self.client.post(reverse("taste_like", args=[t.pk]), HTTP_ACCEPT="application/json")
-        self.assertEqual(res.json()["count"], 2)
+        self.assertEqual(res.json()["text"], "둘 다 좋아해요")
+
+    def test_no_like_count_only_who_liked(self):
+        """두 사람만 쓰니 좋아요 숫자는 보이지 않고, 누가 좋아했는지만 (없으면 아무것도)."""
+        mine = Taste.objects.create(couple=self.couple, author=self.b, category="음악", title="내가 좋아한 곡")
+        both = Taste.objects.create(couple=self.couple, author=self.b, category="음악", title="둘 다 좋아한 곡")
+        Taste.objects.create(couple=self.couple, author=self.b, category="음악", title="아무도 안 누른 곡")
+        TasteLike.objects.create(taste=mine, user=self.a)
+        TasteLike.objects.create(taste=both, user=self.a)
+        TasteLike.objects.create(taste=both, user=self.b)
+        html = self.feed()
+        self.assertNotRegex(html, r"좋아요 \S*\d")
+        self.assertNotIn("data-like-count", html)
+        self.assertIn("내가 좋아해요", self.card(html, "내가 좋아한 곡"))
+        self.assertIn("둘 다 좋아해요", self.card(html, "둘 다 좋아한 곡"))
+        self.assertRegex(self.card(html, "아무도 안 누른 곡"), r"<span class=\"post-likes\" hidden")
 
     def test_comment_link_and_count(self):
         t = Taste.objects.create(couple=self.couple, author=self.a, category="영상", title="브이로그")
