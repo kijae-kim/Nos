@@ -207,10 +207,10 @@ textarea::placeholder { color: var(--faint); }
   padding: 9px 0; font-size: 13px; font-weight: 500; color: var(--muted);
   border-radius: 12px; position: relative; z-index: 1; text-align: center; transition: color .2s;
 }
-.segment > .on { color: var(--text); font-weight: 600; background: var(--surface); box-shadow: var(--shadow); }
+.segment > .on { color: var(--text); font-weight: 600; background: var(--surface); }
 .segment .thumb {
   position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--cols, 2));
-  background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); transition: transform .35s var(--spring);
+  background: var(--surface); border-radius: 12px; transition: transform .35s var(--spring);
 }
 .view { display: none; }
 .view.on { display: grid; gap: 14px; }
@@ -535,7 +535,8 @@ a.label-chip:active { transform: scale(.94); }
   -webkit-overflow-scrolling: touch;
 }
 .label-strip::-webkit-scrollbar { display: none; }
-.label-strip .label-chip { flex: none; padding: 6px 12px; font-size: 12.5px; background: var(--surface); box-shadow: var(--shadow); }
+.label-strip .label-chip { flex: none; padding: 6px 12px; font-size: 12.5px; background: var(--surface); }
+.panel .label-strip .label-chip:not(.on) { background: var(--tile); } /* 넓은 화면 옆 판(같은 바탕) 안에서도 보이게 */
 .label-strip .label-chip.on { background: color-mix(in srgb, var(--c, var(--sky)) 55%, var(--surface)); gap: 4px; padding-right: 9px; }
 .label-strip .label-chip svg.i { width: 14px; height: 14px; stroke-width: 2.2; }
 .panel .label-strip { flex-wrap: wrap; overflow: visible; margin-bottom: 16px; }
@@ -625,7 +626,7 @@ html:has(.cam), html:has(.player) { overflow: hidden; }
 /* ---------- 취향 ---------- */
 .cats { display: flex; gap: 8px; margin: 0 calc(-1 * var(--gutter)); padding: 4px var(--gutter); overflow-x: auto; scrollbar-width: none; }
 .cats::-webkit-scrollbar { display: none; }
-.cat { flex: none; padding: 9px 14px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); font-size: 13px; font-weight: 600; color: var(--muted); }
+.cat { flex: none; padding: 9px 14px; border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--muted); }
 .cat.on { background: var(--primary); color: #fff; }
 .feed { display: grid; gap: 14px; }
 .taste-card, .taste-detail {
@@ -742,7 +743,7 @@ html:has(.cam), html:has(.player) { overflow: hidden; }
 }
 
 /* ---------- 시간 조정 · 사진 칸 · 취향 사진 ---------- */
-.chip-btn { padding: 9px 14px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); font-size: 13px; font-weight: 600; color: var(--muted); }
+.chip-btn { padding: 9px 14px; border-radius: 999px; background: var(--tile); font-size: 13px; font-weight: 600; color: var(--muted); }
 .chip-btn:active { transform: scale(.95); }
 .time-quick { display: grid; gap: 8px; }
 .time-quick small { font-size: 12px; color: var(--muted); }
@@ -771,7 +772,7 @@ html:has(.cam), html:has(.player) { overflow: hidden; }
 .home-brand { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; letter-spacing: .04em; color: var(--text); }
 .us-pill {
   display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px;
-  background: var(--surface); box-shadow: var(--shadow); font-size: 13px; font-weight: 600; color: var(--text);
+  background: var(--surface); font-size: 13px; font-weight: 600; color: var(--text);
   transition: transform .2s var(--spring);
 }
 .us-pill:active { transform: scale(.95); }
@@ -993,7 +994,7 @@ html.splash-on { background: var(--hero-bg); } /* 위·아래 안전 영역(상�
 .map-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 2px; }
 .scope-chips { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--track) 60%, transparent); }
 .scope-chips button { min-height: 32px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.scope-chips button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.scope-chips button.on { background: var(--surface); color: var(--text); }
 .view-btns { display: flex; gap: 6px; margin-left: auto; }
 .icon-btn { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--tile); color: var(--muted); }
 .icon-btn svg.i { width: 20px; height: 20px; }
@@ -1218,7 +1219,7 @@ html.splash-on { background: var(--hero-bg); } /* 위·아래 안전 영역(상�
 .memo-conflict[hidden] { display: none; }
 
 /* 추억: 누가 남겼는지 작은 버튼 (머리 줄 오른쪽) */
-.who-pill { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 7px 12px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); color: var(--text); font-size: 13px; font-weight: 600; text-decoration: none; max-width: 40vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who-pill { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 7px 12px; border-radius: 999px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; text-decoration: none; max-width: 40vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .who-pill svg.i { width: 14px; height: 14px; color: var(--muted); flex: none; }
 
 /* 색칠 지도: 가고 싶은 곳만 있는 지역은 다른 색(강조색). 작은 시·군·구는 몇 px 라 빗금은 안 보여 단색 */
@@ -1295,9 +1296,8 @@ html[data-theme="journey"] .cal-view-btn[aria-pressed="true"] { background: var(
 /* 추억 태그·메모 폴더 칩: 가로로 넘기는 줄은 바깥이 잘려서 큰 그림자(--shadow)가 띠처럼 보였다.
    칩 모양에 붙는 작은 그림자로, 줄 아래에 그림자가 들어갈 여백 */
 .cats { padding-top: 4px; padding-bottom: 8px; }
-.cat { box-shadow: 0 1px 2px rgba(var(--shadow-rgb), .08), 0 2px 6px rgba(var(--shadow-rgb), .08); }
-html[data-mode="dark"] .cat { box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
-.cat.on { box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 35%, transparent); }
+/* 바탕색이 다른 곳에 놓이는 칩·탭·알약·추가 버튼에는 그림자를 두지 않는다 (사용자 결정 2026-12-07).
+   입력 칸·기본 버튼·동그란 버튼은 카드·판 안(같은 바탕색)에서도 쓰여 그림자로 테두리를 보이므로 남긴다 */
 
 /* 메모 쓰기 도구 버튼: 화면 왼쪽·오른쪽 끝에 붙는 원 (끌어서 옮김). 누르면 도구가 원 옆으로 펼쳐진다 */
 .memo-dock { position: fixed; z-index: 6; width: 52px; height: 52px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -1415,7 +1415,7 @@ form > button.add-link { background: none; border: 0; padding: 0; cursor: pointe
 
 /* 머리 줄의 '추가' 버튼 (아래 바 가운데가 홈이 된 뒤 화면마다 추가하는 곳) */
 .add-btn { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 8px 14px 8px 11px; border-radius: 999px;
-  background: var(--primary); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; box-shadow: var(--shadow); }
+  background: var(--primary); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .add-btn svg.i { width: 16px; height: 16px; stroke-width: 2.4; }
 .add-btn:active { transform: scale(.96); }
 .head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
