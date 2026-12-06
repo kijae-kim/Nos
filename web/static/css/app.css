@@ -343,6 +343,7 @@ img.av { object-fit: cover; background: var(--tile); display: block; }
 .day.today b { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent); font-weight: 600; }
 /* 좌우로 밀어 달 넘기기·꾹 눌러 끌어 여러 날 고르기 (calendar-swipe.js). 세로 스크롤은 그대로 */
 [data-cal-swipe] { overflow: hidden; touch-action: pan-y; }
+[data-cal-swipe] .days { will-change: transform; }
 [data-cal-swipe] .day { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .month.selecting { touch-action: none; }
 .day.range { background: color-mix(in srgb, var(--primary) 16%, transparent); }
