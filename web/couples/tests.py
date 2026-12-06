@@ -454,7 +454,7 @@ class BatchUploadAndQuotaTests(TestCase):
             self.assertTrue(self.post_photo().json()["ok"])
             body = self.post_photo().json()
         self.assertFalse(body["ok"])
-        self.assertIn("오늘은 2장", body["error"])
+        self.assertIn("2개까지", body["error"])
 
     def test_deleting_photos_frees_space(self):
         from . import quota

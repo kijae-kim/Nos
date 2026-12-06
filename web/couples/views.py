@@ -25,12 +25,12 @@ from anniversaries import services as anniversary_services
 from memos.board import MEMO_CATEGORY, board_url as memo_board_url
 from memos.models import Memo
 
-from . import dayquestion, ics, starquestion, linkpreview, places, placesearch, quickparse, quota, recap as recaps, services
+from . import clips, dayquestion, ics, starquestion, linkpreview, places, placesearch, quickparse, quota, recap as recaps, services
 from .storage import MAX_IMAGE_BYTES, delete_file
 from .forms import (
     AlbumForm, CreateForm, EventForm, JoinForm, LabelForm, MomentForm, QuickEventForm, PhotoForm, PlaceForm, ProfileForm, TasteCommentForm, WishListForm, WishPlaceForm,
 )
-from .models import Album, CalendarFeed, Couple, DayCover, DayNote, Event, StarNote, Label, Photo, RegionMark, Taste, TasteComment, TasteLike, WishList, WishPlace
+from .models import Album, CalendarFeed, Couple, DayClip, DayCover, DayNote, Event, StarNote, Label, Photo, RegionMark, Taste, TasteComment, TasteLike, WishList, WishPlace
 
 
 def _render_connect(request, create_form=None, join_form=None):
@@ -154,8 +154,18 @@ def home(request):
             # 질문 카드는 한 번에 한 장: 다음 날 카드가 있으면 별의 질문은 그 카드가 사라진 뒤에 뜬다
             "star_card": None if day_card else starquestion.pick_card(couple, user, today),
             "recap_card": recaps.current_card(couple, today),
+            "clip_card": _clip_card(couple, user, today),
         },
     )
+
+
+def _clip_card(couple, user, today):
+    """홈 2초 영상 카드: 데이트 일정이 있는 날에만. 없으면 None (버튼도 없다)."""
+    event = clips.today_event(couple, today)
+    if event is None:
+        return None
+    return {"event": event, "color": clips.color_for(event, user),
+            "count": DayClip.objects.filter(couple=couple, date=today).count()}
 
 
 NEWS_DAYS = 3
@@ -1293,6 +1303,7 @@ def album(request):
             "memory": _memory(couple, today),
             "photo_groups": [{"month": m, "photos": ps} for m, ps in by_month.items()],
             "has_photos": bool(photos),
+            "clip_days": clips.album_days(couple),
         },
     )
 
@@ -1467,3 +1478,67 @@ def photo_delete(request, pk):
     photo.delete()
     messages.success(request, "사진을 삭제했어요.")
     return redirect("albums")
+
+
+# ---------- 2초 영상 (couples/clips.py) ----------
+
+@login_required
+@require_POST
+def clip_upload(request):
+    """카메라 화면이 녹화를 마치면 바로 올린다. JSON: 오늘 내 조각 수, 남은 수, 두 사람 합."""
+    couple, user, today = request.user.couple, request.user, timezone.localdate()
+    upload = request.FILES.get("file")
+    if not upload:
+        return JsonResponse({"error": "영상을 받지 못했어요. 다시 올려 주세요."}, status=400)
+    try:
+        clips.save_clip(couple, user, today, upload)
+    except ValueError as e:
+        return JsonResponse({"error": str(e)}, status=400)
+    mine = clips.mine_today(couple, user, today)
+    return JsonResponse({"count": mine, "left": clips.MAX_PER_DAY - mine,
+                         "total": DayClip.objects.filter(couple=couple, date=today).count()})
+
+
+@login_required
+def clip_camera(request):
+    """2초 영상 카메라 (탭 없는 전체 화면). 데이트 일정이 없는 날은 홈으로."""
+    couple, user, today = request.user.couple, request.user, timezone.localdate()
+    event = clips.today_event(couple, today)
+    if event is None:
+        messages.info(request, "2초 영상은 데이트 일정이 있는 날 남길 수 있어요.")
+        return redirect("home")
+    mine = clips.mine_today(couple, user, today)
+    return render(request, "couples/clip_camera.html", {
+        "event": event, "color": clips.color_for(event, user), "partner": user.partner,
+        "count": DayClip.objects.filter(couple=couple, date=today).count(),
+        "left": clips.MAX_PER_DAY - mine, "max_bytes": clips.MAX_BYTES,
+    })
+
+
+@login_required
+def clip_day(request, day):
+    """그날 영상: 두 사람의 조각을 찍은 순서대로 이어 튼다 (한 파일로 합치지 않는다)."""
+    try:
+        the_day = date.fromisoformat(day)
+    except ValueError:
+        raise Http404
+    couple, today = request.user.couple, timezone.localdate()
+    items = list(clips.day_clips(couple, the_day))
+    event = next((c.event for c in items if c.event), None) or (clips.today_event(couple, the_day) if the_day == today else None)
+    return render(request, "couples/clip_day.html", {
+        "day": the_day, "items": items, "event": event,
+        "mine_deletable": {c.pk for c in items if clips.can_delete(c, request.user, today)},
+    })
+
+
+@login_required
+@require_POST
+def clip_delete(request, pk):
+    clip = get_object_or_404(DayClip, pk=pk, couple=request.user.couple)
+    day = clip.date
+    try:
+        clips.delete_clip(clip, request.user, timezone.localdate())
+        messages.success(request, "조각을 지웠어요.")
+    except ValueError as e:
+        messages.error(request, str(e))
+    return redirect("clip_day", day=day.isoformat())

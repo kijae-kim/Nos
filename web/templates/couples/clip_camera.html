@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+{% block head_title %}2초 영상 · {{ APP_NAME }}{% endblock %}
+{% block body %}
+{% include "_icons.html" %}
+{# 2초 영상 카메라 (탭 없는 전체 화면). 색 고르기는 없다: 색은 일정 색, 기본값이면 내 색 (couples/clips.py) #}
+<main class="cam" data-cam data-upload="{% url 'clip_upload' %}" data-left="{{ left }}" data-total="{{ count }}"
+      data-max-bytes="{{ max_bytes }}" data-day-url="{% url 'clip_day' event.date|date:'Y-m-d' %}" style="--c: var(--{{ color }})">
+  {% csrf_token %}
+  <div class="cam-view" data-view>
+    <video data-preview playsinline muted autoplay></video>
+    {# 상대 사진 스티커: 왼쪽 아래 사진을 끌어 놓는다. 찍을 때 영상에 새겨진다 #}
+    <div class="cam-sticker" data-sticker hidden data-initial="{{ partner.display_name|default:'?'|slice:':1' }}"
+         {% if partner and partner.has_avatar %}data-src="{{ partner.avatar_url }}"{% endif %} style="--sc: var(--{{ partner.color|default:'lav' }})">
+      {% if partner and partner.has_avatar %}<img src="{{ partner.avatar_url }}" alt="">{% else %}<span>{{ partner.display_name|default:'?'|slice:':1' }}</span>{% endif %}
+    </div>
+    <a class="cam-close" href="{% url 'home' %}" aria-label="닫기"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></a>
+    <p class="cam-chip"><i class="clip-dot"></i>{% for l in event.categories %}{{ l }} · {% endfor %}{{ event.title }}</p>
+    <p class="cam-toast" data-toast role="status" aria-live="polite"></p>
+    <div class="cam-help" data-help hidden>
+      <p data-help-text>카메라를 열지 못했어요.</p>
+      <button type="button" class="btn" data-retry-open>다시 열기</button>
+    </div>
+  </div>
+  <div class="cam-bar">
+    <div class="cam-side">
+      {% if partner %}
+      <button type="button" class="cam-avatar" data-avatar aria-label="{{ partner.display_name }} 사진 스티커 놓기" style="--sc: var(--{{ partner.color }})">
+        {% if partner.has_avatar %}<img src="{{ partner.avatar_url }}" alt="">{% else %}<span>{{ partner.display_name|slice:':1' }}</span>{% endif %}
+      </button>
+      <small>끌어 놓기</small>
+      {% endif %}
+    </div>
+    <div class="cam-side">
+      <button type="button" class="cam-shot" data-shot aria-label="2초 촬영" disabled>
+        <svg viewBox="0 0 88 88" aria-hidden="true"><circle class="track" cx="44" cy="44" r="40"/><circle class="fill" cx="44" cy="44" r="40"/></svg>
+        <i></i>
+      </button>
+      <small>촬영</small>
+    </div>
+    <div class="cam-side">
+      <button type="button" class="cam-flip" data-flip aria-label="카메라 전환" disabled><svg class="i" aria-hidden="true"><use href="#i-flip"/></svg></button>
+      <small>전환</small>
+    </div>
+  </div>
+  <button type="button" class="btn cam-retry" data-retry hidden>다시 올리기</button>
+</main>
+{% endblock %}
+{% block extra_body %}<script src="{% static 'js/clip-camera.js' %}" defer></script>{% endblock %}

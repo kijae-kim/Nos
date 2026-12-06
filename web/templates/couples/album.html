@@ -24,6 +24,22 @@
   </a>
 {% endif %}
 
+{% if clip_days %}
+{# 2초 영상: 데이트 날 찍은 조각이 날짜별로 자동으로 모인다 (couples/clips.py album_days) #}
+<section class="clip-strip-wrap">
+  <h2 class="group">2초 영상</h2>
+  <div class="clip-strip">
+    {% for d in clip_days %}
+      <a class="clip-day-chip" href="{% url 'clip_day' d.date|date:'Y-m-d' %}" style="--c: var(--{{ d.color }})">
+        <span class="clip-day-play"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></span>
+        <strong>{{ d.title }}</strong>
+        <small>{{ d.date|date:"n월 j일" }} · {{ d.count }}조각</small>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <div class="segment two" data-tabs>
   <i class="thumb"></i>
   <button type="button" class="on" data-target="album-photos">전체 사진</button>

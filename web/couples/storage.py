@@ -20,6 +20,12 @@ def photo_upload_to(instance, filename):
     return f"photos/{_name_for(instance.couple_id, filename)}"
 
 
+def clip_upload_to(instance, filename):
+    """2초 영상 조각. 확장자는 형식(content_type)에서 정한다 (브라우저가 보내는 이름은 'blob' 일 수 있다)."""
+    ext = ".webm" if "webm" in (instance.content_type or "") else ".mp4"
+    return f"clips/{instance.couple_id}/{uuid.uuid4().hex}{ext}"
+
+
 def taste_upload_to(instance, filename):
     return f"tastes/{_name_for(instance.couple_id, filename)}"
 

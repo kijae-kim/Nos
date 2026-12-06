@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static %}
+{% block head_title %}그날 영상 · {{ APP_NAME }}{% endblock %}
+{% block body %}
+{% include "_icons.html" %}
+{# 그날 영상: 두 사람의 조각을 찍은 순서대로 이어 튼다. 소리가 있어 자동 재생하지 않는다 (▶ 를 눌러 시작) #}
+<main class="player" data-player>
+  {% if items %}
+  <div class="player-bars" aria-hidden="true">{% for c in items %}<i style="--c: var(--{{ c.color }})"></i>{% endfor %}</div>
+  <p class="player-who" data-who></p>
+  <video data-video playsinline preload="metadata"></video>
+  <video data-next playsinline preload="auto" hidden muted></video>
+  <button type="button" class="player-start" data-start aria-label="재생"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
+  <button type="button" class="player-zone prev" data-prev aria-label="이전 조각"></button>
+  <button type="button" class="player-zone next" data-next-btn aria-label="다음 조각"></button>
+  <script type="application/json" data-items>[{% for c in items %}{"url": "{{ c.file.url|escapejs }}", "who": "{% if c.user_id == request.user.pk %}나{% else %}{{ c.user.display_name|escapejs }}{% endif %}", "time": "{{ c.created_at|time:'H:i' }}", "del": {% if c.pk in mine_deletable %}"{% url 'clip_delete' c.pk %}"{% else %}null{% endif %}}{% if not forloop.last %},{% endif %}{% endfor %}]</script>
+  <form method="post" class="player-delete" data-delete hidden>{% csrf_token %}<button type="submit" class="link-btn">이 조각 지우기</button></form>
+  {% else %}
+  <p class="player-empty">이 날 남긴 2초 영상이 없어요.</p>
+  {% endif %}
+  <p class="player-cap">{% if event %}{{ event.title }} · {% endif %}{{ day|date:"n월 j일" }}{% if items %} · <span data-pos>1</span> / {{ items|length }}{% endif %}</p>
+  <a class="cam-close player-close" href="{% url 'albums' %}" aria-label="닫기"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></a>
+</main>
+{% for message in messages %}<p class="notice flash" role="status">{{ message }}</p>{% endfor %}
+{% endblock %}
+{% block extra_body %}<script src="{% static 'js/clip-player.js' %}" defer></script>{% endblock %}
