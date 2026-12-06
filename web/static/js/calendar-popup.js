@@ -30,24 +30,8 @@
     sheet.classList.toggle("page", kind === "page");
     if (!sheet.open) {
       if (wide.matches) sheet.showModal(); else sheet.show();
-      lockScroll();
+      root.classList.add("sheet-open"); // 뒤 화면 고정은 app.js 가 열린 dialog 를 보고 한다
     }
-  }
-  // 뒤 화면 고정: 아이폰은 overflow: hidden 만으로는 손가락 스크롤이 막히지 않아서(판 안 화면 끝에서
-  // 당기거나 사진 고르기를 취소하면 뒤가 움직였다) body 를 지금 자리에 못 박고, 닫을 때 그 자리로 돌린다
-  var lockedY = null;
-  function lockScroll() {
-    if (lockedY !== null) return;
-    lockedY = window.scrollY;
-    document.body.style.top = -lockedY + "px";
-    root.classList.add("sheet-open");
-  }
-  function unlockScroll() {
-    root.classList.remove("sheet-open");
-    if (lockedY === null) return;
-    document.body.style.top = "";
-    window.scrollTo(0, lockedY);
-    lockedY = null;
   }
   function open(url) {
     var mine = ++seq;
@@ -90,7 +74,7 @@
   var prefill = null;
   window.nosOpenDay = function (url, fields) { prefill = fields || null; open(url); };
   sheet.addEventListener("close", function () {
-    unlockScroll();
+    root.classList.remove("sheet-open");
     seq++; // 늦게 온 응답은 버린다
     body.innerHTML = ""; // 팝업 안 화면(iframe)도 멈춘다
   });
