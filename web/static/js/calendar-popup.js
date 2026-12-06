@@ -248,6 +248,7 @@
     });
     // 폰: 꾹 누르면 바로 열고, 기본 메뉴(링크 미리보기·복사)는 막는다
     cell.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    if (cell.closest("[data-cal-swipe]")) return; // 폰 달력의 꾹 누르기·끌기는 calendar-swipe.js 가 맡는다
     cell.addEventListener("touchstart", function () {
       longOpened = false;
       pressTimer = setTimeout(function () { longOpened = true; open(cell.dataset.dayPopup); }, 500);
