@@ -21,6 +21,7 @@
       <label for="{{ form.text.id_for_label }}">새 일정</label>
       {{ form.text }}
       {% for e in form.text.errors %}<p class="error">{{ e }}</p>{% endfor %}
+      {% include "_label_guide.html" with compact=True on_focus=True %}
     </div>
     {% if labels %}
       <div class="chips day-popup-labels">

@@ -1,5 +1,5 @@
 {% extends "layout_app.html" %}
-{% load static %}
+{% load static people %}
 {% block head_title %}추억 · {{ APP_NAME }}{% endblock %}
 {% block extra_head %}{% if tab_name == "record" %}<meta name="referrer" content="strict-origin-when-cross-origin">{% endif %}{% endblock %}
 {% block header %}
@@ -126,25 +126,42 @@
 </nav>
 
 
+{% comment %}인스타 피드처럼: 위에 올린 사람, 가운데 큰 사진(없으면 한마디를 크게), 아래 좋아요·댓글과 글.
+카드 색(--cat)은 올린 사람의 '내 색': 사진이 없을 때 그림 바탕과 아바타 테두리에 쓴다.{% endcomment %}
 <div class="feed">
   {% for t in tastes %}
-    {# 카드 바탕은 올린 사람의 '내 색': 누가 남겼는지 한눈에 #}
-    <a class="taste-card rise" href="{% url 'taste_detail' t.pk %}" style="--cat: var(--{{ t.author.color }})">
-      {% if t.image %}<img class="taste-thumb" src="{{ t.image.url }}" loading="lazy" decoding="async" alt="">
-      {% elif t.preview_image %}<img class="taste-thumb" src="{{ t.preview_image }}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" data-hide-broken>{% endif %}
-      <span class="chip">{{ t.category }}</span>
-      <h3>{{ t.title }}</h3>
-      {% if t.comment %}<p>{{ t.comment|truncatechars:70 }}</p>{% endif %}
-      <span class="taste-foot">
-        <small>{{ t.author.display_name }} · {{ t.created_at|date:"n월 j일" }}</small>
-        {% if t.like_count or t.comment_count %}
-          <span class="taste-counts">
-            {% if t.like_count %}<span class="{% if t.liked %}on{% endif %}" aria-label="좋아요 {{ t.like_count }}"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>{{ t.like_count }}</span>{% endif %}
-            {% if t.comment_count %}<span aria-label="댓글 {{ t.comment_count }}"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>{{ t.comment_count }}</span>{% endif %}
-          </span>
-        {% endif %}
-      </span>
-    </a>
+    {% url 'taste_detail' t.pk as detail_url %}
+    <article class="post rise" style="--cat: var(--{{ t.author.color }})">
+      <header class="post-head">
+        {% avatar t.author %}
+        <span class="post-who"><b>{{ t.author.display_name }}</b><small>{{ t.created_at|date:"n월 j일" }}</small></span>
+        <span class="chip">{{ t.category }}</span>
+      </header>
+      {% if t.image or t.preview_image %}
+        <a class="post-media" href="{{ detail_url }}" aria-label="{{ t.title }} 자세히 보기">
+          {% if t.image %}<img class="post-img" src="{{ t.image.url }}" loading="lazy" decoding="async" alt="">
+          {% else %}<img class="post-img" src="{{ t.preview_image }}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" data-hide-broken>{% endif %}
+        </a>
+      {% else %}
+        {# 사진이 없으면 한마디(없으면 제목)를 그림처럼 크게 #}
+        <a class="post-media text-only" href="{{ detail_url }}" aria-label="{{ t.title }} 자세히 보기">
+          <span class="post-quote">{{ t.comment|default:t.title|truncatechars:90 }}</span>
+        </a>
+      {% endif %}
+      <div class="post-actions">
+        <form class="post-like-form" method="post" action="{% url 'taste_like' t.pk %}" data-like>
+          {% csrf_token %}
+          <button type="submit" class="post-act post-like{% if t.liked %} on{% endif %}" aria-pressed="{% if t.liked %}true{% else %}false{% endif %}" aria-label="좋아요"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        </form>
+        <a class="post-act" href="{{ detail_url }}#comments" aria-label="댓글 달기"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg></a>
+      </div>
+      <a class="post-body" href="{{ detail_url }}">
+        <span class="post-likes"{% if not t.like_count %} hidden{% endif %} data-like-line>좋아요 <b data-like-count>{{ t.like_count }}</b>개</span>
+        <h3>{{ t.title }}</h3>
+        {% if t.comment and t.image or t.comment and t.preview_image %}<p>{{ t.comment|truncatechars:90 }}</p>{% endif %}
+        {% if t.comment_count %}<small class="post-more">댓글 {{ t.comment_count }}개 모두 보기</small>{% endif %}
+      </a>
+    </article>
   {% empty %}
     <p class="empty">아직 남긴 순간이 없어요. 영화, 음악, 영상, 책을 하나 남겨 보세요.</p>
   {% endfor %}

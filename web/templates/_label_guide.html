@@ -1,0 +1,13 @@
+{% comment %}
+일정 글의 @·# 이 하는 일. 일정 추가 화면·날짜 팝업·태그 관리에 보인다.
+compact: 좁은 팝업용 (한 줄씩 짧게).
+on_focus: 일정 글 칸 아래에 둘 때. 칸에 포커스가 있을 때만 펼쳐진다 (CSS :focus-within, 접힐 때만 조금 늦게).
+@카테고리: 일정의 종류. 캘린더 아래 줄에서 눌러 같은 종류만 모아 본다.
+#태그: 같은 일을 묶는 이름. 그 일정 날 찍은 사진이 이 이름의 앨범으로 모인다 (couples/tag_albums.py).
+{% endcomment %}
+{% if on_focus %}<div class="label-guide-wrap on-focus"><div class="label-guide-clip">{% endif %}
+<ul class="label-guide{% if compact %} compact{% endif %}">
+  <li><span class="label-guide-key">@카테고리</span><span>일정 종류예요. 캘린더에서 눌러 같은 종류만 모아 봐요{% if not compact %} <em>예: @데이트 @약속</em>{% endif %}</span></li>
+  <li><span class="label-guide-key">#태그</span><span>그날 찍은 사진이 이 이름의 앨범으로 모여요{% if not compact %} <em>예: #제주여행</em>{% endif %}</span></li>
+</ul>
+{% if on_focus %}</div></div>{% endif %}

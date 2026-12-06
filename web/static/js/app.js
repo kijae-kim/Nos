@@ -478,14 +478,23 @@
       }).then(function (data) {
         button.classList.toggle("on", data.liked);
         button.setAttribute("aria-pressed", String(data.liked));
-        form.querySelector("[data-like-text]").textContent = data.text;
+        var text = form.querySelector("[data-like-text]");
+        if (text) text.textContent = data.text;
+        // 추억 피드 카드: 아래 '좋아요 N개' 줄 (taste.html)
+        var card = form.closest(".post");
+        var line = card && card.querySelector("[data-like-line]");
+        if (line) {
+          line.querySelector("[data-like-count]").textContent = data.count;
+          line.hidden = !data.count;
+        }
         if (data.liked && !reduceMotion()) {
           button.classList.remove("pop");
           void button.offsetWidth; // 애니메이션 다시 시작
           button.classList.add("pop");
         }
       }).catch(function () {
-        form.querySelector("[data-like-text]").textContent = "다시 눌러 주세요";
+        var text = form.querySelector("[data-like-text]");
+        if (text) text.textContent = "다시 눌러 주세요";
       }).then(function () { button.disabled = false; });
     });
   });

@@ -47,7 +47,7 @@ class EventForm(forms.Form):
     text = forms.CharField(
         label="일정",
         max_length=140,
-        help_text="@카테고리 #해시태그 를 함께 적으면 그 태그에 바로 묶여요. 예: 전시 보러 가기 @데이트 #성수",
+        help_text="예: 전시 보러 가기 @데이트 #성수",
         widget=forms.TextInput(attrs={"placeholder": "무슨 일정인가요?", "autocomplete": "off"}),
     )
     date = forms.DateField(label="날짜", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
