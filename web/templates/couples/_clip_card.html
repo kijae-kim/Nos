@@ -1,0 +1,12 @@
+{# 홈 2초 영상 카드: 데이트 일정이 있는 날에만 (couples/views.py _clip_card). 버튼은 기록하기 하나 #}
+{% with e=clip_card.event %}
+<section class="clip-card card" data-clip-card style="--c: var(--{{ clip_card.color }})">
+  <p class="clip-card-tag"><i class="clip-dot"></i>{% for l in e.categories %}{{ l }} {% empty %}오늘의 데이트{% endfor %}</p>
+  <h2 class="clip-card-title">{{ e.title }}</h2>
+  <p class="clip-card-meta">
+    {% if e.start_time %}{{ e.start_time|time:"H:i" }}{% else %}하루 종일{% endif %}
+    {% if clip_card.count %} · <a href="{% url 'clip_day' today|date:'Y-m-d' %}">오늘 {{ clip_card.count }}조각 ▶</a>{% else %} · 2초씩 남겨 보세요{% endif %}
+  </p>
+  <a class="btn clip-card-go" href="{% url 'clip_camera' %}">기록하기</a>
+</section>
+{% endwith %}

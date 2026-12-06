@@ -2,7 +2,7 @@ import secrets
 
 from django.db import models
 
-from .storage import photo_upload_to, taste_upload_to
+from .storage import clip_upload_to, photo_upload_to, taste_upload_to
 from django.utils import timezone
 
 # 헷갈리는 글자(0/O, 1/I)를 뺀 초대 코드용 문자
@@ -226,6 +226,29 @@ class StarNote(models.Model):
     def question(self):
         from .star_questions import BY_ID
         return BY_ID.get(self.question_id)
+
+
+class DayClip(models.Model):
+    """2초 영상 한 조각 (couples/clips.py). 데이트 일정이 있는 날에만 찍고, 그 일정에 묶는다.
+    색은 찍을 때 정한다: 일정 색, 일정 색이 기본값(sky)이면 찍은 사람의 '내 색'."""
+
+    couple = models.ForeignKey(Couple, on_delete=models.CASCADE, related_name="clips")
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="clips")
+    event = models.ForeignKey("Event", on_delete=models.SET_NULL, null=True, blank=True, related_name="clips")
+    date = models.DateField()
+    color = models.CharField(max_length=10, choices=COLOR_CHOICES, default="sky")
+    file = models.FileField(upload_to=clip_upload_to, max_length=200)
+    # 저장 공간 한도 계산용 (couples/quota.py)
+    size = models.PositiveIntegerField(default=0, editable=False)
+    content_type = models.CharField(max_length=20, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        indexes = [models.Index(fields=["couple", "date"])]
+
+    def __str__(self):
+        return f"{self.date} 2초 영상 {self.pk}"
 
 
 class Taste(models.Model):
