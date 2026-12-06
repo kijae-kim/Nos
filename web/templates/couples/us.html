@@ -63,6 +63,7 @@
       <svg class="i chev"><use href="#i-right"/></svg>
     </a>
   </li>
+  {% if recaps_shown %}
   <li>
     <a href="{% url 'recaps' %}">
       <span class="icon-tile" style="background:var(--peach)"><svg class="i"><use href="#i-journal"/></svg></span>
@@ -70,6 +71,7 @@
       <svg class="i chev"><use href="#i-right"/></svg>
     </a>
   </li>
+  {% endif %}
   <li>
     <a href="{% url 'stars' %}">
       <span class="icon-tile" style="background:var(--sky)"><svg class="i"><use href="#i-star"/></svg></span>
