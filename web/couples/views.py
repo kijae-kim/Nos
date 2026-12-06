@@ -614,7 +614,8 @@ def day_note(request, day):
 def camera_lab(request):
     """카메라 시험판 (2초 영상 4단계, 버리는 코드). 폰에서 카메라·2초 녹화·형식·회전·소리를 확인한다.
     녹화한 영상은 브라우저 안에서만 다시 틀고 서버에 올리지 않는다 (R2 과금 없음). 2초 영상을 만든 뒤 지운다."""
-    return render(request, "couples/camera_lab.html")
+    # 스티커 새기기 시험: 상대 프로필 사진(같은 주소라 캔버스에 그려도 녹화가 막히지 않는다), 없으면 이름 첫 글자
+    return render(request, "couples/camera_lab.html", {"partner": request.user.partner})
 
 
 @login_required

@@ -1550,6 +1550,13 @@ svg.i.star-card-mark { width: 16px; height: 16px; fill: currentColor; }
 .lab-view { aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden; background: var(--tile); }
 .lab-view video, .lab-clips video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lab-view video.mirror { transform: scaleX(-1); }
+.lab-view { position: relative; touch-action: none; }
+.lab-sticker { position: absolute; left: 60%; top: 12%; width: 22%; aspect-ratio: 1; border-radius: 50%; border: 3px solid #fff;
+  overflow: hidden; background: var(--c); display: grid; place-items: center; cursor: grab; touch-action: none; }
+.lab-sticker[hidden] { display: none; }
+.lab-sticker img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.lab-sticker span { font-size: 22px; font-weight: 700; color: #fff; }
+.lab-check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
 .lab-row { display: flex; gap: 8px; }
 .lab-row .btn { flex: 1; }
 .lab-status { font-size: 13px; color: var(--text); }
