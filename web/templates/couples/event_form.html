@@ -18,7 +18,7 @@
   <div class="field">
     <label for="{{ form.text.id_for_label }}">{{ form.text.label }}</label>
     {{ form.text }}
-    {% if not locked %}<small>{{ form.text.help_text }}</small>{% endif %}
+    {% if not locked %}{% include "_label_guide.html" with on_focus=True %}{% endif %}
     {% for e in form.text.errors %}<p class="error">{{ e }}</p>{% endfor %}
   </div>
 

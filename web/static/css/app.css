@@ -628,7 +628,40 @@ html:has(.cam), html:has(.player) { overflow: hidden; }
 .cats::-webkit-scrollbar { display: none; }
 .cat { flex: none; padding: 9px 14px; border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--muted); }
 .cat.on { background: var(--primary); color: #fff; }
-.feed { display: grid; gap: 14px; }
+.feed { display: grid; gap: 18px; }
+/* 추억 피드 카드: 인스타 피드처럼 (taste.html). 위 올린 사람 → 큰 사진 → 좋아요·댓글 → 글 */
+.post { background: var(--surface); border-radius: 26px; overflow: hidden; box-shadow: var(--shadow); color: var(--text); }
+.post-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+.post-head .av { width: 32px; height: 32px; border-width: 2px; border-color: color-mix(in srgb, var(--cat) 60%, var(--surface)); }
+.post-head .av.emoji { font-size: 17px; }
+.post-who { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.post-who b { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-who small { font-size: 11.5px; color: var(--muted); }
+.post-head .chip { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--tile); color: var(--muted); }
+.post-media { display: block; background: var(--tile); }
+/* 사진은 원래 비율 그대로(세로 포스터도), 너무 길면 잘라 보인다 */
+.post-img { display: block; width: 100%; height: auto; max-height: 520px; object-fit: cover; }
+/* 사진이 없으면 한마디를 그림처럼 크게: 올린 사람 색 바탕 */
+.post-media.text-only {
+  display: grid; place-items: center; aspect-ratio: 4 / 3; padding: 28px 26px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--cat) 55%, var(--surface)), color-mix(in srgb, var(--cat) 22%, var(--surface)));
+}
+.post-quote { font-size: 21px; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+.post-actions { display: flex; align-items: center; gap: 2px; padding: 6px 8px 0; }
+.post-like-form { display: contents; }
+.post-act { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: none; border: 0; padding: 0; color: var(--text); cursor: pointer; transition: transform .2s var(--spring); }
+.post-act svg.i { width: 25px; height: 25px; }
+.post-act:active { transform: scale(.88); }
+.post-like.on { color: var(--accent); }
+.post-like.on svg.i { fill: currentColor; }
+.post-like.pop svg.i { animation: like-pop .45s var(--spring); }
+.post-body { display: grid; gap: 3px; padding: 0 16px 16px; color: var(--text); }
+.post-likes { font-size: 13px; font-weight: 600; }
+.post-likes[hidden] { display: none; }
+.post-body h3 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.post-body p { font-size: 14px; line-height: 1.5; opacity: .9; }
+.post-more { font-size: 13px; color: var(--muted); margin-top: 2px; }
+@media (min-width: 900px) { .feed { max-width: 520px; margin: 0 auto; } }
 .taste-card, .taste-detail {
   display: grid; gap: 8px; padding: 18px; border-radius: 26px; color: var(--text);
   background: color-mix(in srgb, var(--cat, var(--sky)) 32%, var(--surface));
@@ -1158,6 +1191,22 @@ html.splash-on { background: var(--hero-bg); } /* 위·아래 안전 영역(상�
 /* ---------- 이름표 관리 ---------- */
 .label-chip.manage { --c: var(--faint); background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); color: var(--muted); }
 .label-help { margin: 0 0 16px; font-size: 13px; }
+/* @·# 이 하는 일 (_label_guide.html): 일정 글 칸 아래 작은 안내 */
+.label-guide { list-style: none; margin: 8px 0 0; padding: 10px 12px; display: grid; gap: 6px; border-radius: 14px; background: var(--tile); font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.label-guide li { display: grid; grid-template-columns: 4.6em 1fr; gap: 8px; align-items: baseline; }
+.label-guide-key { font-weight: 700; color: var(--primary); white-space: nowrap; }
+.label-guide em { font-style: normal; color: var(--faint); white-space: nowrap; }
+.label-guide.compact { margin-top: 6px; padding: 8px 10px; gap: 4px; font-size: 12px; }
+/* 일정 글 칸 아래 안내는 칸에 포커스가 있을 때만 펼친다. 접힐 때는 .15초 늦게:
+   바로 아래 태그 칩을 누르는 순간 안내가 접혀 칩이 위로 움직이면 엉뚱한 칩이 눌리기 때문 (칩을 누르면 칸으로 다시 포커스가 간다) */
+.label-guide-wrap.on-focus {
+  display: grid; grid-template-rows: 0fr; opacity: 0; overflow: hidden;
+  transition: grid-template-rows .22s var(--ease) .15s, opacity .15s ease .15s;
+}
+.label-guide-clip { min-height: 0; overflow: hidden; } /* 안내 상자의 여백까지 0 으로 접히게 */
+.field:focus-within > .label-guide-wrap.on-focus { grid-template-rows: 1fr; opacity: 1; transition-delay: 0s, 0s; }
+@media (prefers-reduced-motion: reduce) { .label-guide-wrap.on-focus { transition: none; } }
+.label-group + .label-guide, .label-help + .label-guide { margin: -6px 0 18px; }
 .label-group { margin-bottom: 20px; }
 .label-group h2 { font-size: 15px; margin: 0 0 8px; }
 .label-list { list-style: none; margin: 0; padding: 6px 0; }
