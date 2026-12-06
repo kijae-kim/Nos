@@ -238,7 +238,16 @@
     if (e.target === sheet && Date.now() - openedAt > 600) close();
   });
 
-  document.querySelectorAll("[data-day-popup]").forEach(function (cell) {
+  // 날짜 칸에 팝업 붙이기. 폰 달력이 달을 넘기며 칸을 새로 끼우면 calendar-swipe.js 가 다시 부른다
+  function bindCells(root) {
+    root.querySelectorAll("[data-day-popup]").forEach(bindCell);
+  }
+  window.nosBindDayCells = bindCells;
+  bindCells(document);
+
+  function bindCell(cell) {
+    if (cell.dataset.popupBound) return;
+    cell.dataset.popupBound = "1";
     var pressTimer = null, longOpened = false;
     cell.addEventListener("click", function (e) {
       e.preventDefault();
@@ -256,5 +265,5 @@
     ["touchend", "touchmove", "touchcancel"].forEach(function (t) {
       cell.addEventListener(t, function () { clearTimeout(pressTimer); }, { passive: true });
     });
-  });
+  }
 })();
