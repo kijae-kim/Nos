@@ -44,6 +44,8 @@
     </div>
   </div>
   <button type="button" class="btn cam-retry" data-retry hidden>다시 올리기</button>
+  {# 찍은 뒤 폰 사진 앱에 저장: 아이폰은 공유 창의 '비디오 저장', 공유 창이 없으면 파일로 내려받는다 #}
+  <button type="button" class="cam-save" data-save hidden><svg class="i" aria-hidden="true"><use href="#i-share"/></svg>사진 앱에 저장</button>
 </main>
 {% endblock %}
 {% block extra_body %}<script src="{% static 'js/clip-camera.js' %}" defer></script>{% endblock %}

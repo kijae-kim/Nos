@@ -14,11 +14,12 @@
   const toast = $("[data-toast]");
   const help = $("[data-help]");
   const retry = $("[data-retry]");
+  const save = $("[data-save]");
   const csrf = root.querySelector("input[name=csrfmiddlewaretoken]").value;
   const maxBytes = Number(root.dataset.maxBytes);
   const TYPES = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
   const W = 720, H = 960, SECONDS = 2;
-  let openSeq = 0, stream = null, facing = "environment", left = Number(root.dataset.left), busy = false, pending = null, toastTimer = 0;
+  let saved = null, openSeq = 0, stream = null, facing = "environment", left = Number(root.dataset.left), busy = false, pending = null, toastTimer = 0;
 
   function say(text, keep) {
     toast.textContent = text;
@@ -182,6 +183,7 @@
     };
     busy = true;
     ready();
+    save.hidden = true;  // 새로 찍으면 저장 버튼은 새 조각 것으로 바뀐다
     root.classList.add("rec");  // 고리가 2초 동안 차오른다 (CSS)
     rec.start();
     setTimeout(() => rec.state !== "inactive" && rec.stop(), SECONDS * 1000);
@@ -202,6 +204,7 @@
         say(data.error || "올리지 못했어요.", true);
       } else {
         pending = null;
+        offerSave(blob);
         left = data.left;
         say(left > 0 ? "남겼어요 · 오늘 " + data.total + "조각" : "남겼어요 · 오늘은 다 남겼어요", left <= 0);
       }
@@ -212,6 +215,36 @@
     done();
   }
   function done() { busy = false; ready(); }
+
+  // ---------- 사진 앱에 저장 (올리기에 성공한 조각만) ----------
+  function offerSave(blob) {
+    const ext = blob.type.includes("webm") ? "webm" : "mp4";
+    const stamp = new Date().toTimeString().slice(0, 8).replace(/:/g, "");
+    saved = new File([blob], "nos-" + stamp + "." + ext, { type: blob.type || "video/" + ext });
+    save.hidden = false;
+  }
+  save.addEventListener("click", async () => {
+    if (!saved) return;
+    // 아이폰·안드로이드: 공유 창에서 '비디오 저장'(사진 앱)을 고른다
+    if (navigator.canShare && navigator.canShare({ files: [saved] })) {
+      try {
+        await navigator.share({ files: [saved] });
+        return;
+      } catch (e) {
+        if (e.name === "AbortError") return;  // 공유 창을 닫았다
+      }
+    }
+    // 공유 창이 없으면 파일로 내려받는다
+    const url = URL.createObjectURL(saved);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = saved.name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    say("내려받았어요. 파일 앱이나 다운로드에서 볼 수 있어요.");
+  });
 
   shot.addEventListener("click", record);
   flip.addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; open(); });
