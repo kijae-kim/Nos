@@ -3,6 +3,8 @@
 그 태그가 붙은 일정의 날짜(여러 날 일정이면 그 사이 모든 날)에 찍은 사진이 저절로 모인다.
 사진을 앨범에 넣거나 앨범을 만들 일이 없고, 한 사진이 여러 태그 앨범에 들어갈 수 있다.
 @카테고리는 쓰지 않는다 (@데이트 처럼 넓어서 거의 모든 사진이 한 앨범에 들어간다).
+개인 일정(#집·#회사 등)도 쓰지 않는다: 함께한 날의 사진만 모은다. 같은 태그가 공통·개인 일정에
+모두 붙어 있으면 공통 일정의 날짜만 센다.
 모델은 그대로 두고 날짜로 계산만 한다. 예전 수동 앨범(Album)은 데이터만 남기고 화면에서 숨겼다.
 """
 
@@ -30,10 +32,15 @@ def _days(event):
         d += timedelta(days=1)
 
 
+def _shared(couple):
+    """앨범에 쓰는 일정: 우리 커플의 공통 일정만."""
+    return Event.objects.filter(couple=couple, scope=Event.SHARED)
+
+
 def _tag_days(couple):
     """태그 → (그 태그 일정들, 그 일정들이 걸친 날짜 집합)."""
     out = {}
-    events = Event.objects.filter(couple=couple, labels__kind=Label.TAG).prefetch_related("labels").distinct()
+    events = _shared(couple).filter(labels__kind=Label.TAG).prefetch_related("labels").distinct()
     for e in events.order_by("date", "pk"):
         for label in e.labels.all():
             if label.kind != Label.TAG:
@@ -68,6 +75,6 @@ def one(couple, label):
 def tags_on(couple, day):
     """그날 걸쳐 있는 일정의 #태그들 (사진 화면에서 이 사진이 든 앨범을 보여 줄 때)."""
     return list(
-        Label.objects.filter(couple=couple, kind=Label.TAG, events__in=Event.objects.filter(couple=couple).overlapping(day, day))
+        Label.objects.filter(couple=couple, kind=Label.TAG, events__in=_shared(couple).overlapping(day, day))
         .distinct().order_by("name")
     )

@@ -35,8 +35,9 @@ class TagAlbumMixin:
     def label(self, name, kind=Label.TAG, color="coral", couple=None):
         return Label.objects.create(couple=couple or self.couple, kind=kind, name=name, color=color)
 
-    def event(self, day, *labels, end=None, title="일정", couple=None, user=None):
-        e = Event.objects.create(couple=couple or self.couple, created_by=user or self.user, title=title, date=day, end_date=end)
+    def event(self, day, *labels, end=None, title="일정", couple=None, user=None, scope=Event.SHARED):
+        e = Event.objects.create(couple=couple or self.couple, created_by=user or self.user, title=title, date=day, end_date=end,
+                                 scope=scope)
         e.labels.set(labels)
         return e
 
@@ -91,6 +92,28 @@ class TagAlbumBuildTests(TagAlbumMixin, TestCase):
         albums = tag_albums.for_couple(self.couple)
         self.assertEqual([x.label.name for x in albums], ["겨울", "봄"])
         self.assertEqual(albums[0].photos[0].pk, a.pk)
+
+    def test_personal_event_tags_make_no_album(self):
+        """#집·#회사 같은 개인 일정 태그는 앨범이 되지 않는다."""
+        home = self.label("집")
+        self.event(date(2026, 12, 1), home, scope=Event.PERSONAL)
+        self.photo(date(2026, 12, 1))
+        self.assertEqual(tag_albums.for_couple(self.couple), [])
+
+    def test_tag_on_shared_and_personal_counts_only_shared_days(self):
+        cafe = self.label("카페")
+        shared = self.event(date(2026, 12, 1), cafe)
+        self.event(date(2026, 12, 2), cafe, scope=Event.PERSONAL)
+        inside = self.photo(date(2026, 12, 1))
+        self.photo(date(2026, 12, 2))
+        albums = tag_albums.for_couple(self.couple)
+        self.assertEqual([p.pk for p in albums[0].photos], [inside.pk])
+        self.assertEqual(albums[0].events, [shared])
+        self.assertEqual([p.pk for p in tag_albums.one(self.couple, cafe).photos], [inside.pk])
+
+    def test_photo_page_skips_personal_tags(self):
+        self.event(date(2026, 12, 1), self.label("회사"), scope=Event.PERSONAL)
+        self.assertEqual(tag_albums.tags_on(self.couple, date(2026, 12, 1)), [])
 
     def test_tags_of_a_day(self):
         a, b = self.label("생일"), self.label("제주여행")
