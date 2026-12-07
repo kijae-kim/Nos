@@ -71,7 +71,7 @@
         <span class="album-text"><strong><i class="tag-dot" aria-hidden="true"></i>#{{ a.label.name }}</strong><small>{{ a.photos|length }}장 · 일정 {{ a.events|length }}개</small></span>
       </a>
     {% empty %}
-      <p class="empty wide-empty">캘린더 일정에 <b>#태그</b>를 붙이면, 그 날 찍은 사진이 태그 이름의 앨범으로 저절로 모여요.<br><a href="{% url 'calendar' %}">캘린더로 가기</a></p>
+      <p class="empty wide-empty">캘린더 공통 일정에 <b>#태그</b>를 붙이면, 그 날 찍은 사진이 태그 이름의 앨범으로 저절로 모여요.<br><a href="{% url 'calendar' %}">캘린더로 가기</a></p>
     {% endfor %}
   </div>
 </section>
