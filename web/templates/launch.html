@@ -1,0 +1,29 @@
+{% load static %}<!doctype html>
+{% comment %}
+앱을 열 때 먼저 뜨는 쪽 (2026-12-07). 서비스 워커(sw.js)가 휴대폰에 저장해 두었다가 홈 화면 아이콘으로 열면
+서버를 기다리지 않고 바로 보여 준다. launch.js 가 곧바로 진짜 홈(/)을 불러오고, 그 사이 시작 화면이 보인다.
+휴대폰에 저장되므로 로그인한 사람의 정보(닉네임, 계정 테마, CSRF 토큰)를 넣지 않는다. 테마·모드는 theme.js 가 이 기기에 저장한 값으로.
+{% endcomment %}
+<html lang="ko" data-theme="boat" data-mode="light" class="splash-on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ APP_NAME }}</title>
+  <meta name="theme-color" id="theme-color" content="#2A45F5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="{{ APP_NAME }}">
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <link rel="icon" href="{% static 'icons/icon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <script src="{% static 'js/theme.js' %}"></script>
+  <script>document.documentElement.classList.add("splash-on");</script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  {% include "_icons.html" %}
+  {% include "_splash.html" %}
+  <script src="{% static 'js/splash.js' %}"></script>
+  <script src="{% static 'js/launch.js' %}"></script>
+</body>
+</html>
