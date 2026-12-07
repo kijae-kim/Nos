@@ -23,6 +23,8 @@ urlpatterns = [
         TemplateView.as_view(template_name="sw.js", content_type="application/javascript"),
         name="service_worker",
     ),
+    # 앱을 열 때 먼저 뜨는 시작 화면 (서비스 워커가 휴대폰에 저장해 둔다, launch.html)
+    path("launch/", TemplateView.as_view(template_name="launch.html"), name="launch"),
     path("me/notifications/", include("notifications.urls")),
     path("me/", include("accounts.urls")),
     path("cron/anniversaries/", notification_views.cron_anniversaries, name="cron_anniversaries"),
