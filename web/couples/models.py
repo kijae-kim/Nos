@@ -297,6 +297,14 @@ class Taste(models.Model):
         return self.latitude is not None and self.longitude is not None
 
     @property
+    def link_host(self):
+        """링크 주소의 사이트 이름 (www. 는 뺀다). 피드에서 미리보기 그림이 없을 때 작게 보인다."""
+        from urllib.parse import urlsplit
+
+        host = urlsplit(self.link).hostname or ""
+        return host.removeprefix("www.")
+
+    @property
     def embed(self):
         """(재생 주소, 높이). 유튜브·스포티파이 링크면 화면에서 바로 재생한다."""
         from .linkpreview import embed_for

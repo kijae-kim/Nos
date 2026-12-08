@@ -126,7 +126,8 @@
 </nav>
 
 
-{% comment %}인스타 피드처럼: 위에 올린 사람, 가운데 큰 사진(없으면 한마디를 크게), 아래 좋아요·댓글과 글.
+{% comment %}인스타 피드처럼: 위에 올린 사람, 가운데 큰 사진, 아래 좋아요·댓글과 글.
+사진이 없으면 한마디를 낮은 띠로 크게, 한마디도 없으면 그림 자리 없이 제목만 (2026-12-08: 제목이 큰 칸과 아래에 두 번 나와 자리를 차지했다).
 카드 색(--cat)은 올린 사람의 '내 색': 사진이 없을 때 그림 바탕과 아바타 테두리에 쓴다.{% endcomment %}
 <div class="feed">
   {% for t in tastes %}
@@ -142,10 +143,9 @@
           {% if t.image %}<img class="post-img" src="{{ t.image.url }}" loading="lazy" decoding="async" alt="">
           {% else %}<img class="post-img" src="{{ t.preview_image }}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" data-hide-broken>{% endif %}
         </a>
-      {% else %}
-        {# 사진이 없으면 한마디(없으면 제목)를 그림처럼 크게 #}
+      {% elif t.comment %}
         <a class="post-media text-only" href="{{ detail_url }}" aria-label="{{ t.title }} 자세히 보기">
-          <span class="post-quote">{{ t.comment|default:t.title|truncatechars:90 }}</span>
+          <span class="post-quote">{{ t.comment|truncatechars:90 }}</span>
         </a>
       {% endif %}
       <div class="post-actions">
@@ -160,6 +160,7 @@
           <span class="post-likes"{% if not t.like_count %} hidden{% endif %} data-like-line>{% if t.like_count >= 2 %}둘 다 좋아해요{% elif t.liked %}내가 좋아해요{% elif t.like_count %}{{ partner.display_name|default:"상대" }}님이 좋아해요{% endif %}</span>
         <h3>{{ t.title }}</h3>
         {% if t.comment and t.image or t.comment and t.preview_image %}<p>{{ t.comment|truncatechars:90 }}</p>{% endif %}
+        {% if t.link and not t.image and not t.preview_image %}<small class="post-link"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>{{ t.preview_site|default:t.link_host }}</small>{% endif %}
         {% if t.comment_count %}<small class="post-more">댓글 {{ t.comment_count }}개 모두 보기</small>{% endif %}
       </a>
     </article>

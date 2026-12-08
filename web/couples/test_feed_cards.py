@@ -74,6 +74,24 @@ class FeedCardTests(TestCase):
         self.assertIn("둘 다 좋아해요", self.card(html, "둘 다 좋아한 곡"))
         self.assertRegex(self.card(html, "아무도 안 누른 곡"), r"<span class=\"post-likes\" hidden")
 
+    def test_card_without_photo_or_comment_is_compact(self):
+        """사진도 한마디도 없으면 큰 그림 자리 없이 제목만 (제목이 두 번 나오지 않게). 링크가 있으면 주소를 작게."""
+        Taste.objects.create(couple=self.couple, author=self.a, category="영상", title="여행 브이로그 모음",
+                             link="https://www.example.com/video/trip")
+        c = self.card(self.feed(), "여행 브이로그 모음")
+        self.assertNotIn("post-media", c)
+        self.assertEqual(re.sub(r"<[^>]+>", "", c).count("여행 브이로그 모음"), 1)  # 보이는 글에서 한 번
+        self.assertIn('class="post-link"', c)
+        self.assertIn("example.com", c)
+        self.assertNotIn("www.example.com", c)
+
+    def test_comment_without_photo_is_a_short_banner_not_a_square(self):
+        Taste.objects.create(couple=self.couple, author=self.a, category="책", title="작은 것들의 신", comment="밤에 같이 읽자")
+        c = self.card(self.feed(), "작은 것들의 신")
+        self.assertIn('class="post-media text-only"', c)
+        self.assertEqual(re.sub(r"<[^>]+>", "", c).count("작은 것들의 신"), 1)  # 보이는 제목은 아래에 한 번만
+        self.assertIn("밤에 같이 읽자", c)
+
     def test_comment_link_and_count(self):
         t = Taste.objects.create(couple=self.couple, author=self.a, category="영상", title="브이로그")
         TasteComment.objects.create(taste=t, author=self.b, text="좋다")
