@@ -36,32 +36,7 @@
   </article>
 </div>
 
-{% if clip_card %}{% include "couples/_clip_card.html" %}{% endif %}
-{% if day_card %}{% include "couples/_day_card.html" %}{% endif %}
-{% if star_card %}{% include "couples/_star_card.html" %}{% endif %}
-{% if recap_card %}{% include "couples/_recap_card.html" %}{% endif %}
-
-<section class="section">
-  <div class="section-head">
-    <h2>다가오는 기념일</h2>
-    <a href="{% url 'anniversary_index' %}">전체 보기</a>
-  </div>
-  {% if anniversaries %}
-    <ul class="rows">
-      {% for item in anniversaries %}
-      <li class="rise">
-        <span class="icon-tile" style="background:var(--sand)"><svg class="i"><use href="#i-gift"/></svg></span>
-        <span class="main"><small>{{ item.date|date:"Y. n. j." }}</small><strong>{{ item.title }}</strong></span>
-        <span class="meta">{{ item.dday }}</span>
-      </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <a class="empty" href="{% url 'anniversary_create' %}">생일이나 특별한 날을 추가해 보세요</a>
-  {% endif %}
-</section>
-
-{# 오늘: 오늘·내일 일정과 두 사람이 최근에 남긴 것. 기념일 줄과 같은 크기의 줄로 (카드 안에 넣으면 안쪽으로 좁아 보였다) #}
+{# 오늘: 오늘·내일 일정과 두 사람이 최근에 남긴 것. 매일 볼 것이라 D-day 카드 바로 아래 (2026-12-08). 기념일 줄과 같은 크기의 줄로 (카드 안에 넣으면 안쪽으로 좁아 보였다) #}
 <section class="section">
   <div class="section-head">
     <h2>오늘</h2>
@@ -91,5 +66,33 @@
     </ul>
   {% endif %}
 </section>
+
+{% if clip_card %}{% include "couples/_clip_card.html" %}{% endif %}
+{% if day_card %}{% include "couples/_day_card.html" %}{% endif %}
+{% if star_card %}{% include "couples/_star_card.html" %}{% endif %}
+{% if recap_card %}{% include "couples/_recap_card.html" %}{% endif %}
+
+{# 다가오는 기념일: 가장 가까운 것은 D-day 카드에 있으니 그다음 것부터 (2026-12-08) #}
+{% if anniversaries or not next_item %}
+<section class="section">
+  <div class="section-head">
+    <h2>다가오는 기념일</h2>
+    <a href="{% url 'anniversary_index' %}">전체 보기</a>
+  </div>
+  {% if anniversaries %}
+    <ul class="rows">
+      {% for item in anniversaries %}
+      <li class="rise">
+        <span class="icon-tile" style="background:var(--sand)"><svg class="i"><use href="#i-gift"/></svg></span>
+        <span class="main"><small>{{ item.date|date:"Y. n. j." }}</small><strong>{{ item.title }}</strong></span>
+        <span class="meta">{{ item.dday }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <a class="empty" href="{% url 'anniversary_create' %}">생일이나 특별한 날을 추가해 보세요</a>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}
 {% block extra_body %}<script src="{% static 'js/day-card.js' %}" defer></script>{% endblock %}

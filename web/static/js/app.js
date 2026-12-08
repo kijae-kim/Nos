@@ -419,6 +419,22 @@
     });
   });
 
+  // 초대 코드 보내기: 휴대폰 공유 창(카톡 등). 공유를 못 쓰는 브라우저에서는 버튼을 숨긴 채로 둔다
+  $$("[data-share-invite]").forEach(function (button) {
+    if (!navigator.share) return;
+    button.hidden = false;
+    button.addEventListener("click", function () {
+      navigator.share({ title: document.title, text: button.dataset.shareText, url: button.dataset.shareUrl }).catch(function () {});
+    });
+  });
+
+  // 작은 메뉴(details.who-menu, details.more-menu): 바깥을 누르면 닫는다
+  document.addEventListener("click", function (e) {
+    $$("details.who-menu[open], details.more-menu[open]").forEach(function (d) {
+      if (!d.contains(e.target)) d.open = false;
+    });
+  });
+
   // 되돌리기 어려운 동작은 한 번 더 확인. 브라우저 기본 창 대신 앱 디자인의 창을 쓴다.
   // data-confirm 에 물을 말, data-confirm-ok 에 확인 버튼 글자 (없으면 "지울게요").
   var confirmBox = null;

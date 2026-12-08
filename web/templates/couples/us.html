@@ -34,7 +34,7 @@
   {% endif %}
 
   <details class="profile"{% if form.errors %} open{% endif %}>
-    <summary class="ghost">프로필 수정</summary>
+    <summary class="ghost">닉네임·사귄 날 고치기</summary>
     <form method="post">
       {% csrf_token %}
       {% for field in form %}{% include "_field.html" %}{% endfor %}
