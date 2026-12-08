@@ -35,6 +35,10 @@
     <input type="checkbox" name="notify_week_before"{% if user.notify_week_before %} checked{% endif %}>
   </label>
   <label class="check">
+    <span><strong>상대가 남긴 것 알림</strong><small>추억·댓글·사진·함께 일정·그날 기록을 새로 남기면 바로 알려 드려요.</small></span>
+    <input type="checkbox" name="notify_partner"{% if user.notify_partner %} checked{% endif %}>
+  </label>
+  <label class="check">
     <span><strong>메모 알림</strong><small>상대가 메모를 고치면 알려 드려요. 같은 메모는 30분에 한 번만요.</small></span>
     <input type="checkbox" name="notify_memo"{% if user.notify_memo %} checked{% endif %}>
   </label>
