@@ -24,6 +24,7 @@ from accounts.avatars import fix_color_on_join
 from anniversaries import services as anniversary_services
 from memos.board import MEMO_CATEGORY, board_url as memo_board_url
 from memos.models import Memo
+from notifications.partner import notify_partner
 
 from . import clips, dayquestion, ics, starquestion, linkpreview, places, placesearch, quickparse, quota, recap as recaps, services, tag_albums
 from .storage import MAX_IMAGE_BYTES, delete_file
@@ -525,6 +526,7 @@ def event_create(request):
     form = EventForm(request.POST or None, initial={"date": timezone.localdate(), **initial})
     if request.method == "POST" and form.is_valid():
         event = services.save_event(Event(created_by=request.user), couple, form.cleaned_data)
+        notify_partner(request.user, "event", event)
         return redirect(_calendar_url(event.date))
     return render(request, "couples/event_form.html", {"form": form, "labels": couple.labels.all(), "event": None})
 
@@ -564,6 +566,7 @@ def day_popup(request, day):
         if form.is_valid():
             data = {**form.cleaned_data, "place": "", "memo": "", "color": "sky"}
             event = services.save_event(Event(created_by=request.user), couple, data)
+            notify_partner(request.user, "event", event)
             return JsonResponse({"ok": True, "url": _calendar_url(event.date)})
     events = (Event.objects.visible_to(request.user).overlapping(the_day, the_day)
               .select_related("created_by").prefetch_related("labels")
@@ -616,6 +619,8 @@ def day_note(request, day):
         note = dayquestion.save_note(couple, request.user, the_day, today, request.POST.get("text"), skip)
     except ValueError as e:
         return JsonResponse({"ok": False, "error": str(e)}, status=400)
+    if not skip:
+        notify_partner(request.user, "day", note)
     source = request.POST.get("from")
     if source == "home":
         if skip:
@@ -658,6 +663,8 @@ def star_note(request, pk):
         starquestion.save(note, today, request.POST.get("text"), skip)
     except ValueError as e:
         return JsonResponse({"ok": False, "error": str(e)}, status=400)
+    if not skip:
+        notify_partner(request.user, "star", note)
     if request.POST.get("from") != "home":
         return redirect("home")
     if skip:
@@ -1146,6 +1153,8 @@ def taste_create(request):
     form = form_class(request.POST or None, request.FILES or None, couple=request.user.couple)
     if request.method == "POST" and form.is_valid():
         taste = form.save_for(request.user.couple, request.user)
+        if not is_place:
+            notify_partner(request.user, "taste", taste)
         messages.success(request, "장소를 기록했어요." if is_place else "순간을 남겼어요.")
         return redirect("taste_detail", pk=taste.pk)
     return _taste_form_page(request, form, None)
@@ -1225,7 +1234,8 @@ def taste_comment_create(request, pk):
     taste = get_object_or_404(Taste, pk=pk, couple=request.user.couple)
     form = TasteCommentForm(request.POST)
     if form.is_valid():
-        TasteComment.objects.create(taste=taste, author=request.user, text=form.cleaned_data["text"])
+        comment = TasteComment.objects.create(taste=taste, author=request.user, text=form.cleaned_data["text"])
+        notify_partner(request.user, "comment", comment)
         return redirect(f"{reverse('taste_detail', args=[taste.pk])}#comments")
     return render(request, "couples/taste_detail.html", _taste_detail_context(request, taste, form), status=400)
 
@@ -1349,6 +1359,7 @@ def photo_create(request):
     if request.method == "POST":
         if form.is_valid():
             photo = form.save_for(couple, request.user)
+            notify_partner(request.user, "photo", photo)
             if _wants_json(request):
                 return JsonResponse({"ok": True, "id": photo.pk})
             messages.success(request, "사진을 올렸어요.")
@@ -1489,9 +1500,10 @@ def clip_upload(request):
     if not upload:
         return JsonResponse({"error": "영상을 받지 못했어요. 다시 올려 주세요."}, status=400)
     try:
-        clips.save_clip(couple, user, today, upload)
+        clip = clips.save_clip(couple, user, today, upload)
     except ValueError as e:
         return JsonResponse({"error": str(e)}, status=400)
+    notify_partner(user, "clip", clip)
     mine = clips.mine_today(couple, user, today)
     return JsonResponse({"count": mine, "left": clips.MAX_PER_DAY - mine,
                          "total": DayClip.objects.filter(couple=couple, date=today).count()})
