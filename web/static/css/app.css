@@ -557,7 +557,7 @@ a.label-chip:active { transform: scale(.94); }
 /* 폰 달력 칸: 칸을 키워 일정 이름 두 줄 + "+N" (넓은 화면 큰 달력과 같은 조각) */
 .month { padding: 12px 6px 10px; }
 .days { column-gap: 0; }
-.day { align-content: start; justify-items: stretch; gap: 2px; height: 82px; padding: 2px 1px; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.day { align-content: start; justify-items: stretch; gap: 2px; height: 82px; padding: 2px 1px; overflow-x: visible; overflow-y: clip; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .day b { justify-self: center; width: 26px; height: 26px; font-size: 13px; }
 .day .piece { display: block; font-size: 10px; line-height: 15px; height: 15px; padding: 0 3px; border-radius: 5px; white-space: nowrap; overflow: hidden; text-overflow: clip;
   background: color-mix(in srgb, var(--c) 60%, var(--surface)); color: var(--text); }
@@ -565,6 +565,15 @@ a.label-chip:active { transform: scale(.94); }
 .day .piece.dim { opacity: .28; }
 .day .piece.multi:not(.s) { margin-left: -1px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .day .piece.multi:not(.e) { margin-right: -1px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* 여러 날 일정 제목: 첫 칸에서 끊기지 않고 그 주 막대(--run 칸) 위로 이어진다. 칸은 위아래만 자르고(overflow-y: clip) 옆으로는 넘친다.
+   제목 조각을 z-index 로 올려 옆 칸 조각(흐린 칸·다른 달 칸 포함) 위에 글자가 보이게 */
+.piece.multi:has(> .pt) { position: relative; z-index: 1; overflow: visible; }
+.piece .pt { display: block; font-style: normal; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 칸 안 줄 폭을 칸 폭으로 고정 (넘치는 제목 폭 때문에 칸 안 줄이 넓어져 날짜 숫자가 밀리지 않게) */
+.day { grid-template-columns: minmax(0, 1fr); }
+/* 칸 폭을 W, 조각 안쪽 폭을 100% 라 하면: 첫날 조각 = W-7px, 주 첫 칸에서 이어지는 조각 = W-6px (칸 여백 1px, 조각 여백 3px) */
+.day .piece.multi.s .pt { width: calc(var(--run, 1) * (100% + 7px) - 8px); }
+.day .piece.multi:not(.s) .pt { width: calc(var(--run, 1) * (100% + 6px) - 6px); }
 .day .more { font-size: 10px; font-weight: 600; font-style: normal; color: var(--muted); text-align: center; line-height: 1.2; }
 .cell { -webkit-touch-callout: none; }
 
@@ -760,7 +769,7 @@ html:has(.cam), html:has(.player) { overflow: hidden; }
   .big-names span:first-child { color: var(--accent); }
   /* 일정이 있든 없든 모든 칸을 같은 높이로. 날짜 + 일정 두 개 + '+N' 이 들어가는 높이 */
   .big-days { grid-auto-rows: 114px; align-content: start; }
-  .cell { background: var(--tile); border-radius: 14px; padding: 8px 6px 6px; display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; overflow: hidden; color: var(--text); transition: background .2s, transform .2s; }
+  .cell { background: var(--tile); border-radius: 14px; padding: 8px 6px 6px; display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; overflow-x: visible; overflow-y: clip; color: var(--text); transition: background .2s, transform .2s; }
   .cell:hover { background: var(--tile-hover); transform: translateY(-2px); }
   .cell.out { opacity: .5; }
   .cell b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 500; }
@@ -774,6 +783,9 @@ html:has(.cam), html:has(.player) { overflow: hidden; }
   .cell .piece.dim { opacity: .28; } /* 이름표로 거를 때 다른 일정 */
   .cell .piece.multi:not(.s) { margin-left: -6px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
   .cell .piece.multi:not(.e) { margin-right: -6px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  /* 큰 달력 제목 폭: 칸 간격 6px, 칸 여백 6px, 조각 여백 6px. 첫날 조각 = W-24px, 주 첫 칸에서 이어지는 조각 = W-18px */
+  .cell .piece.multi.s .pt { width: calc(var(--run, 1) * (100% + 24px) - 24px); }
+  .cell .piece.multi:not(.s) .pt { width: calc(var(--run, 1) * (100% + 18px) - 18px); }
   /* 끌어서 옮기기 */
   .cell .piece[draggable="true"] { cursor: grab; }
   .cell .piece.dragging { opacity: .5; }

@@ -282,8 +282,9 @@ def _calendar_url(day):
 def calendar_lanes(week, events):
     """큰 달력 한 주의 막대 조각. 같은 일정은 그 주 안에서 같은 줄(lane)에 둔다.
 
-    돌려주는 것: 날마다 [{"event", "lane", "start", "end", "title"}] (lane 순).
-    start/end = 그 조각이 일정의 첫날/끝날인지, title = 제목을 쓸 조각(첫날이거나 주의 첫 칸).
+    돌려주는 것: 날마다 [{"event", "lane", "start", "end", "title", "run"}] (lane 순).
+    start/end = 그 조각이 일정의 첫날/끝날인지, title = 제목을 쓸 조각(첫날이거나 주의 첫 칸),
+    run = 제목 조각에서 그 주 안에 막대가 이어지는 칸 수 (제목이 첫 칸에서 끊기지 않고 막대 위로 이어지게). 나머지 조각은 0.
     """
     first, last = week[0], week[-1]
     inside = [e for e in events if e.date <= last and e.last_date >= first]
@@ -299,7 +300,9 @@ def calendar_lanes(week, events):
         for i in idx:
             taken[i].add(lane)
             d = week[i]
-            days[i].append({"event": e, "lane": lane, "start": d == e.date, "end": d == e.last_date, "title": d == e.date or i == 0})
+            title = d == e.date or i == 0
+            days[i].append({"event": e, "lane": lane, "start": d == e.date, "end": d == e.last_date, "title": title,
+                            "run": idx[-1] - i + 1 if title else 0})
     for day in days:
         day.sort(key=lambda p: p["lane"])
     return days
