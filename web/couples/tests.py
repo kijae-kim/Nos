@@ -1969,6 +1969,23 @@ class CalendarLaneTests(TestCase):
         self.assertEqual([(p["start"], p["title"], p["end"]) for p in days[0]], [(False, True, False)])
         self.assertEqual([(p["start"], p["title"], p["end"]) for p in days[1]], [(False, False, True)])
 
+    def test_title_piece_knows_how_many_days_it_runs_in_the_week(self):
+        """여러 날 일정 제목이 첫 칸에서 끊기지 않게, 제목 조각은 그 주 안에서 막대가 몇 칸인지 안다."""
+        w = self.week()
+        trip = self.make(w[4], w[6] + timedelta(days=2), "가족여행")  # 목~다음 주 월
+        days = self.lanes(w, [trip])
+        self.assertEqual([p["run"] for p in days[4]], [3])  # 목·금·토
+        next_week = [d + timedelta(days=7) for d in w]
+        days = self.lanes(next_week, [trip])
+        self.assertEqual([p["run"] for p in days[0]], [2])  # 일·월
+        self.assertEqual([p["run"] for p in days[1]], [0])  # 제목 없는 조각
+
+    def test_multi_day_title_spans_its_bar_in_the_page(self):
+        w = self.week()
+        self.make(w[4], w[6], "가족여행")
+        html = self.client.get(reverse("calendar") + f"?month={w[4]:%Y-%m}").content.decode()
+        self.assertRegex(html, r'class="piece multi s[^"]*" style="--c: var\(--\w+\); --run: 3"[^>]*><i class="pt">가족여행</i>')
+
     def test_cells_overflow_and_hole(self):
         w = self.week()
         a = self.make(w[2], w[3], "가")
