@@ -40,6 +40,15 @@
       {% for field in form %}{% include "_field.html" %}{% endfor %}
       <button type="submit" class="btn primary">저장</button>
     </form>
+    {% comment %}연결 끊기: 로그아웃 옆에 있으면 잘못 누르기 쉬워 프로필 수정 안쪽 맨 아래로 (2026-12-08).
+    상대가 있으면 나만 나가고 기록은 상대에게 남는다. 혼자면 공간과 기록이 모두 지워진다 (views.leave).{% endcomment %}
+    <form class="leave-zone" method="post" action="{% url 'couple_leave' %}"
+          data-confirm="{% if partner %}연결을 끊으면 나는 이 공간에서 나가요. 일정·추억·사진은 {{ partner.display_name }}님에게 그대로 남아요. 다시 들어오려면 새 초대 코드가 필요해요.{% else %}연결을 끊으면 이 공간과 그 안의 일정·추억·사진이 모두 지워지고 되돌릴 수 없어요.{% endif %}"
+          data-confirm-ok="연결 끊기">
+      {% csrf_token %}
+      <p class="hint">커플 연결을 끊으면 이 공간에서 나가요.</p>
+      <button type="submit" class="link-btn danger">커플 연결 끊기</button>
+    </form>
   </details>
 </section>
 
@@ -131,10 +140,6 @@
   <form method="post" action="{% url 'account_logout' %}">
     {% csrf_token %}
     <button type="submit" class="link-btn">로그아웃</button>
-  </form>
-  <form method="post" action="{% url 'couple_leave' %}" data-confirm="정말 연결을 끊을까요? 이 공간에서 나가게 됩니다." data-confirm-ok="연결 끊기">
-    {% csrf_token %}
-    <button type="submit" class="link-btn danger">연결 끊기</button>
   </form>
 </div>
 <p class="muted" style="text-align:center">{{ user.email|default:user.username }}</p>

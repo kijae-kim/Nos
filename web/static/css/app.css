@@ -386,6 +386,8 @@ img.av { object-fit: cover; background: var(--tile); display: block; }
 .profile summary { list-style: none; display: flex; justify-content: center; cursor: pointer; }
 .profile summary::-webkit-details-marker { display: none; }
 .profile form { margin-top: 14px; }
+.profile .leave-zone { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--track); display: grid; justify-items: center; gap: 4px; text-align: center; }
+.profile .leave-zone .hint { margin: 0; font-size: 12px; color: var(--muted); }
 .theme-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .theme-card { display: grid; gap: 8px; text-align: left; font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 2px; }
 .theme-card i {
@@ -652,7 +654,7 @@ html:has(.cam), html:has(.player) { overflow: hidden; }
 .post-img { display: block; width: 100%; height: auto; max-height: 520px; object-fit: cover; }
 /* 사진이 없으면 한마디를 그림처럼 크게: 올린 사람 색 바탕 */
 .post-media.text-only {
-  display: grid; place-items: center; aspect-ratio: 4 / 3; padding: 28px 26px;
+  display: grid; place-items: center; min-height: 150px; padding: 26px 24px;
   background: linear-gradient(160deg, color-mix(in srgb, var(--cat) 55%, var(--surface)), color-mix(in srgb, var(--cat) 22%, var(--surface)));
 }
 .post-quote { font-size: 21px; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
@@ -670,6 +672,10 @@ html:has(.cam), html:has(.player) { overflow: hidden; }
 .post-body h3 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .post-body p { font-size: 14px; line-height: 1.5; opacity: .9; }
 .post-more { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.post-link { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.post-link svg.i { width: 14px; height: 14px; flex: none; }
+/* 그림 자리가 없는 카드: 머리 아래 바로 버튼 줄이 와서 위 간격을 조금 준다 */
+.post-head + .post-actions { padding-top: 0; }
 @media (min-width: 900px) { .feed { max-width: 520px; margin: 0 auto; } }
 .taste-card, .taste-detail {
   display: grid; gap: 8px; padding: 18px; border-radius: 26px; color: var(--text);
@@ -1316,15 +1322,18 @@ html.splash-on { background: var(--hero-bg); } /* 위·아래 안전 영역(상�
 .today-empty a { color: var(--text); font-weight: 600; }
 .today-sub { margin: 4px 2px -4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 
-/* + 추가 팝업 (폰): 아래 바 위에 올라오는 판. 모달이 아니라 아래 바와 + 가 위에 남고, + 는 × 가 된다 */
+/* 날짜·+ 추가 팝업 (폰): 아래에서 올라오는 판. 열려 있는 동안 아래 바(가운데 홈 버튼)를 내려 숨긴다
+   (2026-12-08: 판 아래 '추가' 버튼과 홈 버튼이 붙어 있어 잘못 누르기 쉬웠다). 닫기는 × 나 바깥 어두운 곳 */
 @media (max-width: 899px) {
   .day-sheet {
-    position: fixed; z-index: 4; inset: auto 0 calc(100px + env(safe-area-inset-bottom)) 0;
+    position: fixed; z-index: 4; inset: auto 0 calc(8px + env(safe-area-inset-bottom)) 0;
     margin: 0 auto; width: min(480px, calc(100vw - 16px)); border-radius: 26px;
-    max-height: calc(100dvh - 124px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+    max-height: calc(100dvh - 24px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
   }
-  .day-sheet.page { height: calc(100dvh - 124px - env(safe-area-inset-bottom) - env(safe-area-inset-top)); overflow: hidden; }
+  .day-sheet.page { height: calc(100dvh - 24px - env(safe-area-inset-bottom) - env(safe-area-inset-top)); overflow: hidden; }
   .sheet-open .dim { opacity: 1; pointer-events: auto; z-index: 3; }
+  .tabbar { transition: transform .28s var(--ease), opacity .2s; }
+  .sheet-open .tabbar { transform: translate(-50%, 130%); opacity: 0; pointer-events: none; }
 }
 .day-sheet.page .day-sheet-body { padding: 0; height: 100%; }
 .sheet-frame { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
