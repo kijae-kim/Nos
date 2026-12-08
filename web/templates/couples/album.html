@@ -13,6 +13,15 @@
 </header>
 {% endblock %}
 {% block content %}
+{# 탭이 맨 위 (2026-12-08: 2초 영상 줄이 탭보다 위에 있어 탭이 무엇을 바꾸는지 헷갈렸다). 1년 전 오늘·2초 영상은 '전체 사진' 쪽 안에 #}
+{# ?tab=albums 로 오면 앨범 쪽을 먼저 연다 (태그 앨범에서 돌아올 때) #}
+<div class="segment two" data-tabs>
+  <i class="thumb"{% if tab_albums %} style="transform: translateX(100%)"{% endif %}></i>
+  <button type="button"{% if not tab_albums %} class="on"{% endif %} data-target="album-photos">전체 사진</button>
+  <button type="button"{% if tab_albums %} class="on"{% endif %} data-target="album-albums">앨범</button>
+</div>
+
+<section class="view{% if not tab_albums %} on{% endif %}" id="album-photos">
 {% if memory %}
   <a class="memory art" href="{% url 'photo_detail' memory.pk %}" style="--photo: url('{{ memory.image.url }}')">
     <span class="chip">1년 전 오늘</span>
@@ -40,14 +49,6 @@
 </section>
 {% endif %}
 
-{# ?tab=albums 로 오면 앨범 쪽을 먼저 연다 (태그 앨범에서 돌아올 때) #}
-<div class="segment two" data-tabs>
-  <i class="thumb"{% if tab_albums %} style="transform: translateX(100%)"{% endif %}></i>
-  <button type="button"{% if not tab_albums %} class="on"{% endif %} data-target="album-photos">전체 사진</button>
-  <button type="button"{% if tab_albums %} class="on"{% endif %} data-target="album-albums">앨범</button>
-</div>
-
-<section class="view{% if not tab_albums %} on{% endif %}" id="album-photos">
   {% for g in photo_groups %}
     <h3 class="month-label">{{ g.month }}</h3>
     <div class="photos">

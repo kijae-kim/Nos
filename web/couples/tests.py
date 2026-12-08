@@ -2942,11 +2942,11 @@ class DailyFixScreenTests(TestCase):
         self.assertNotIn("segment three", html)
         self.assertIn('class="who-pill"', html)
         self.assertIn("둘 다", html)
-        self.assertIn(f'href="?who={self.a.pk}"', html)  # 다음은 나
-        html = self.client.get(reverse("tastes") + f"?who={self.a.pk}").content.decode()
-        self.assertIn(f'href="?who={self.b.pk}"', html)  # 다음은 상대
+        # 작은 버튼을 누르면 둘 다·나·상대 중 고른다 (2026-12-08, 전에는 누를 때마다 바뀌었다)
+        self.assertIn(f'href="?who={self.a.pk}"', html)
+        self.assertIn(f'href="?who={self.b.pk}"', html)
         html = self.client.get(reverse("tastes") + f"?who={self.b.pk}&cat=영화").content.decode()
-        self.assertIn('href="?cat=%EC%98%81%ED%99%94"', html)  # 다음은 둘 다, 태그는 그대로
+        self.assertIn('href="?cat=%EC%98%81%ED%99%94"', html)  # 둘 다로 돌아가도 태그는 그대로
 
     def test_record_tab_has_no_who_pill(self):
         html = self.client.get(reverse("tastes") + "?tab=record").content.decode()

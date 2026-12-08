@@ -10,7 +10,7 @@ const W = 375, H = 812;
 // 배 테마 라이트 토큰 (app.css 맨 위)
 const C = {
   bg: "#E4EDFB", surface: "#FFFFFF", tile: "#F5F8FE", track: "#D9E3F6",
-  text: "#141B3D", muted: "#6F7896", faint: "#9AA3BF",
+  text: "#141B3D", muted: "#5E6788", faint: "#9AA3BF",
   primary: "#2A45F5", accent: "#FF5A5F", highlight: "#FFD978", onPastel: "#141B3D",
   coral: "#FFA3A3", sky: "#8FE3EC", lav: "#CFCBFF",
   camBg: "#0E1016", camView: "#2A2F37", ringTrack: "#5C6068",

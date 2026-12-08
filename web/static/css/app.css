@@ -20,7 +20,7 @@
   --board: #CBD3E6; --board-text: #4A5374;
   --bg-1: #E4EDFB; --bg-2: #F1EDFA;
   --surface: #FFFFFF; --tile: #F5F8FE; --tile-hover: #EAF0FD; --track: #D9E3F6; --veil: rgba(228, 237, 251, .72);
-  --text: #141B3D; --muted: #6F7896; --faint: #9AA3BF;
+  --text: #141B3D; --muted: #5E6788; --faint: #9AA3BF; /* muted: 밝은 바탕 모두 4.5:1 이상 (2026-12-08, 전 #6F7896 은 3.7) */
   --primary: #2A45F5; --primary-soft: #7C8CFF; --accent: #FF5A5F; --accent-soft: #FF9A7A; --highlight: #FFD978;
   --meta: var(--primary); --fab-fg: #FFFFFF; --fab-open: var(--text); --on-pastel: #141B3D;
   --rose: #FFB8DC; --sky: #8FE3EC; --sand: #FFD978; --lav: #CFCBFF; --sage: #C4EBCB; --peach: #FFCDBD;
@@ -35,7 +35,7 @@
   --board: #D9CBB8; --board-text: #6B5D4F;
   --bg-1: #F8F0E3; --bg-2: #F2E3D0;
   --surface: #FFFDF9; --tile: #FAF3E8; --tile-hover: #F3E7D6; --track: #EADCC8; --veil: rgba(248, 240, 227, .72);
-  --text: #231E3D; --muted: #857B77; --faint: #B5A99C;
+  --text: #231E3D; --muted: #6A605C; --faint: #B5A99C; /* muted: 밝은 바탕 모두 4.5:1 이상 (2026-12-08, 전 #857B77 은 3.3) */
   --primary: #232759; --primary-soft: #6D62B8; --accent: #D9623B; --accent-soft: #F0A06E; --highlight: #F2B544;
   --meta: var(--accent); --fab-fg: var(--highlight); --fab-open: var(--accent); --on-pastel: #231E3D;
   --rose: #F5C2B8; --sky: #BBD6EE; --sand: #F6D9A8; --lav: #D5CDF2; --sage: #BFDCC4; --peach: #F8D2B5;
@@ -223,6 +223,10 @@ textarea::placeholder { color: var(--faint); }
 }
 .code-card { padding: 22px; display: grid; justify-items: center; gap: 8px; text-align: center; }
 .code-card small { font-size: 12px; color: var(--muted); }
+.code-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.code-actions .share { display: inline-flex; align-items: center; gap: 6px; }
+.code-actions .share[hidden] { display: none; }
+.code-actions .share svg.i { width: 16px; height: 16px; }
 .code { font-size: 38px; font-weight: 800; letter-spacing: .18em; margin-right: -.18em; font-family: ui-monospace, "SF Mono", Consolas, monospace; }
 
 /* ---------- 두 사람 아바타 ---------- */
@@ -1294,6 +1298,15 @@ html.splash-on { background: var(--hero-bg); } /* 위·아래 안전 영역(상�
 /* 추억: 누가 남겼는지 작은 버튼 (머리 줄 오른쪽) */
 .who-pill { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 7px 12px; border-radius: 999px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; text-decoration: none; max-width: 40vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .who-pill svg.i { width: 14px; height: 14px; color: var(--muted); flex: none; }
+/* 작은 펼침 메뉴 (추억 '누가', 추억 상세 ⋯): details 를 누르면 아래에 뜬다 */
+.who-menu, .more-menu { position: relative; }
+.who-menu > summary, .more-menu > summary { list-style: none; cursor: pointer; }
+.who-menu > summary::-webkit-details-marker, .more-menu > summary::-webkit-details-marker { display: none; }
+.pop-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 6; min-width: 132px; display: grid; padding: 6px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow), 0 0 0 1px var(--track); }
+.pop-menu > a, .pop-menu > form > button { display: block; width: 100%; padding: 11px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text); text-align: left; background: none; border: 0; text-decoration: none; cursor: pointer; font-family: inherit; }
+.pop-menu > a:hover, .pop-menu > form > button:hover { background: var(--tile); }
+.pop-menu > a.on { color: var(--primary); }
+.pop-menu .danger { color: var(--accent); }
 
 /* 색칠 지도: 가고 싶은 곳만 있는 지역은 다른 색(강조색). 작은 시·군·구는 몇 px 라 빗금은 안 보여 단색 */
 .color-canvas .region.wish { fill: color-mix(in srgb, var(--accent) 70%, var(--surface)); }
@@ -1345,6 +1358,8 @@ html.splash-on { background: var(--hero-bg); } /* 위·아래 안전 영역(상�
 
 
 /* 추억 › 메모: 폴더 칩 */
+/* 폴더는 몇 개뿐이라 옆으로 밀지 않고 줄을 바꿔 다 보인다 (2026-12-08: 맨 끝 "+ 폴더"가 화면 끝에서 잘려 보였다) */
+.memo-folder-chips { flex-wrap: wrap; overflow: visible; margin: 0; padding: 4px 0; }
 .memo-folder-chips .cat { display: inline-flex; align-items: center; gap: 5px; }
 .memo-folder-chips .cat svg.i { width: 15px; height: 15px; }
 .memo-folder-chips .cat small { font-size: 11px; opacity: .7; }

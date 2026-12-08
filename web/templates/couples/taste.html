@@ -11,8 +11,13 @@
   </div>
   <div class="head-actions">
     {% if tab_name != "record" %}
-      {# 누가 남겼는지: 누를 때마다 둘 다 → 나 → 상대 #}
-      <a class="who-pill" href="{{ who_next_query }}" aria-label="누가 남겼는지: {{ who_label }}. 눌러서 바꾸기">{{ who_label }}<svg class="i" aria-hidden="true"><use href="#i-repeat"/></svg></a>
+      {# 누가 남겼는지: 작은 버튼을 누르면 둘 다·나·상대 중 고른다 #}
+      <details class="who-menu">
+        <summary class="who-pill" aria-label="누가 남긴 것만 볼까요? 지금은 {{ who_label }}">{{ who_label }}<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></summary>
+        <div class="pop-menu">
+          {% for c in who_choices %}<a class="who-opt{% if c.on %} on{% endif %}" href="{{ c.query }}"{% if c.on %} aria-current="true"{% endif %}>{{ c.label }}</a>{% endfor %}
+        </div>
+      </details>
     {% endif %}
     {% url 'taste_create' as add_href %}
     {% if tab_name == "record" %}

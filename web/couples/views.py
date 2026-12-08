@@ -45,7 +45,9 @@ def _render_connect(request, create_form=None, join_form=None):
 def connect(request):
     if request.user.couple_id:
         return redirect("home")
-    return _render_connect(request)
+    # 상대가 공유한 링크(?code=...)로 오면 초대 코드 칸을 채워 둔다
+    code = request.GET.get("code", "").strip().upper()[:12]
+    return _render_connect(request, join_form=JoinForm(initial={"code": code}) if code else None)
 
 
 @login_required
@@ -145,7 +147,7 @@ def home(request):
             "partner": partner,
             "days": couple.days_together,
             "next_item": upcoming[0] if upcoming else None,
-            "anniversaries": upcoming[:3],
+            "anniversaries": upcoming[1:4],  # 가장 가까운 것(next_item)은 D-day 카드에
             "today": today,
             "today_events": today_events,
             "next_event": next_event,
@@ -827,15 +829,17 @@ def taste(request):
     who_options = [("all", "둘 다"), (str(user.pk), user.display_name)]
     if partner:
         who_options.append((str(partner.pk), partner.display_name))
-    # 머리 줄 작은 버튼: 지금 값을 보여 주고, 누르면 다음 값(둘 다 → 나 → 상대 → 둘 다)
+    # 머리 줄 작은 버튼: 지금 값을 보여 주고, 누르면 둘 다·나·상대 중 고르는 작은 메뉴 (2026-12-08,
+    # 전에는 누를 때마다 다음 값으로 바뀌어 무엇을 거르는 버튼인지 알기 어려웠다)
     values = [v for v, _ in who_options]
     at = values.index(who) if who in values else 0
     who_label = who_options[at][1]
-    who_next = values[(at + 1) % len(values)]
-    params = {} if who_next == "all" else {"who": who_next}
-    if category != "전체":
-        params["cat"] = category
-    who_next_query = "?" + urlencode(params) if params else "?"
+    who_choices = []
+    for value, label in who_options:
+        params = {} if value == "all" else {"who": value}
+        if category != "전체":
+            params["cat"] = category
+        who_choices.append({"label": label, "query": "?" + urlencode(params) if params else "?", "on": value == values[at]})
     return render(
         request,
         "couples/taste.html",
@@ -846,7 +850,7 @@ def taste(request):
             "category": category,
             "who": who,
             "who_label": who_label,
-            "who_next_query": who_next_query,
+            "who_choices": who_choices,
             "partner": partner,
         },
     )

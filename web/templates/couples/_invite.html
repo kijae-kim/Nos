@@ -8,6 +8,11 @@
   <div class="code-card">
     <small>초대 코드</small>
     <p class="code" id="invite-code">{{ couple.invite_code }}</p>
-    <button type="button" class="ghost" data-copy="{{ couple.invite_code }}">코드 복사</button>
+    {% url 'couple_connect' as connect_url %}
+    <div class="code-actions">
+      <button type="button" class="ghost" data-copy="{{ couple.invite_code }}">코드 복사</button>
+      {# 공유: 카톡 등으로 바로 보낸다. 링크로 들어오면 코드 칸이 채워진다 (공유를 못 쓰는 브라우저는 app.js 가 숨긴 채로 둔다) #}
+      <button type="button" class="ghost share" data-share-invite data-share-text="{{ APP_NAME }}에서 같이 써요. 초대 코드는 {{ couple.invite_code }} 예요." data-share-url="{{ request.scheme }}://{{ request.get_host }}{{ connect_url }}?code={{ couple.invite_code }}" hidden><svg class="i" aria-hidden="true"><use href="#i-share"/></svg>보내기</button>
+    </div>
   </div>
 </section>
